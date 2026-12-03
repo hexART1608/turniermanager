@@ -3,6 +3,9 @@
   import { timer } from '../lib/timer.svelte';
   import { music } from '../lib/music.svelte';
   import { speech } from '../lib/speech.svelte';
+  import { STYLES, compose } from '../engine/announce';
+  import { EFFECTS } from '../lib/voice/effects';
+  import { moodLabel } from '../lib/voice/pack';
   import { toasts } from '../lib/toast.svelte';
   import { ui } from '../lib/ui.svelte';
   import Icon from './Icon.svelte';
@@ -18,8 +21,15 @@
   }
 
   const mb = (n: number) => `${Math.round(n / 1e6)} MB`;
+  // „Normal“ zuerst, dann die übrigen Stimmungen
+  const moods = $derived([...speech.moods].sort((a, b) => Number(b === 'neutral') - Number(a === 'neutral')));
   function testSpeech() {
-    void speech.speak('Runde 3. Feld 1: Anne und Finn gegen Jonas und David. Feld 2: Marc und Greta gegen Lea und Tim.');
+    // wechselnde Rundennummer: so zeigt „Zufall“ beim Testen verschiedene Varianten
+    const no = 1 + Math.floor(Math.random() * 9);
+    void speech.speak(compose(speech.prefs.style, no, [
+      { court: 1, a: ['Anne', 'Finn'], b: ['Jonas', 'David'] },
+      { court: 2, a: ['Marc', 'Greta'], b: ['Lea', 'Tim'] },
+    ], speech.prefs.pause ? ['Sophie', 'Ben'] : []));
   }
 
   function setSource(k: SoundKind, v: SoundSource) {
@@ -61,7 +71,7 @@
   <div class="snd speech" aria-label="Sprachansage">
     <div class="snd-head">
       <strong>Sprachansage</strong>
-      <small class="muted">Beim Start einer Runde: „Runde 3. Feld 1: Anne und Finn gegen …“ – mit der Stimme „Thorsten“, unabhängig vom Browser und ohne Internet.</small>
+      <small class="muted">Beim Start einer Runde: „Runde 3. Feld 1: Anne und Finn gegen …“ – mit der Stimme „Thorsten“, unabhängig vom Browser und ohne Internet. Auf Wunsch betrunken, als Roboter oder im Stil einer Boxkampf-Ansage.</small>
     </div>
     {#if speech.status === 'checking'}
       <p class="muted sp-line">Prüfe Sprachpaket …</p>
@@ -70,7 +80,7 @@
     {:else if speech.status === 'available' || speech.status === 'error'}
       {#if speech.status === 'error'}<p class="alert alert-warning"><Icon name="warning" size={16} /> {speech.error}</p>{/if}
       <div class="sp-row">
-        <span class="muted sp-line">Sprachpaket nicht geladen ({speech.manifest ? mb(speech.manifest.total) : '≈ 93 MB'}, einmalig mit Internet).</span>
+        <span class="muted sp-line">Sprachpaket nicht geladen ({speech.manifest ? mb(speech.manifest.total) : '≈ 108 MB'}, einmalig mit Internet).</span>
         <button class="btn btn-sm btn-primary" onclick={() => speech.install()}><Icon name="download" size={14} /> Sprachpaket laden</button>
       </div>
     {:else if speech.status === 'installing'}
@@ -83,6 +93,34 @@
         <label class="sp-sw"><input type="checkbox" class="mini-switch" checked={speech.prefs.enabled} onchange={e => speech.setPrefs({ enabled: e.currentTarget.checked })} /> <span>Runden ansagen</span></label>
         <label class="sp-sw"><input type="checkbox" class="mini-switch" checked={speech.prefs.pause} onchange={e => speech.setPrefs({ pause: e.currentTarget.checked })} /> <span>Pause mit ansagen</span></label>
       </div>
+      <div class="sp-grid">
+        {#if moods.length}
+          <label>Stimmung
+            <select class="input sel" value={speech.prefs.mood} onchange={e => speech.setPrefs({ mood: e.currentTarget.value })}>
+              {#each moods as m (m)}<option value={m}>{moodLabel(m)}</option>{/each}
+              <option value="zufall">Zufall</option>
+            </select>
+          </label>
+        {/if}
+        <label>Effekt
+          <select class="input sel" value={speech.prefs.effect} onchange={e => speech.setPrefs({ effect: e.currentTarget.value as typeof speech.prefs.effect })}>
+            {#each EFFECTS as x (x.id)}<option value={x.id}>{x.label}</option>{/each}
+            <option value="zufall">Zufall</option>
+          </select>
+        </label>
+        <label>Ansage-Stil
+          <select class="input sel" value={speech.prefs.style} onchange={e => speech.setPrefs({ style: e.currentTarget.value as typeof speech.prefs.style })}>
+            {#each STYLES as x (x.id)}<option value={x.id}>{x.label}</option>{/each}
+            <option value="zufall">Zufall</option>
+          </select>
+        </label>
+      </div>
+      {#if speech.update}
+        <div class="sp-row">
+          <span class="muted sp-line">Neue Stimme verfügbar: {speech.update.name}{speech.update.speakers?.length ? ' mit Stimmungen' : ''} ({mb(speech.update.total)}).</span>
+          <button class="btn btn-sm btn-primary" onclick={() => speech.install()}><Icon name="download" size={14} /> Neue Stimme laden</button>
+        </div>
+      {/if}
       <div class="sp-row">
         <span class="muted sp-line" role="status">{speech.speaking ? 'spricht …' : `Bereit: ${speech.manifest?.name ?? 'Thorsten'}, läuft offline.`}</span>
         <span class="sp-btns">
@@ -143,6 +181,9 @@
   .sp-vol { margin: 0; }
   .sp-btns { display: inline-flex; gap: 6px; }
   .sp-bar { flex: 1; height: 10px; accent-color: var(--accent); }
+  .sp-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+  .sp-grid label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; font-weight: 600; color: var(--fg-muted); }
+  .sp-grid select { min-height: 34px; font-size: 14px; font-weight: 500; color: var(--fg); }
   .sp-sw { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; cursor: pointer; }
   code { font-size: 12px; }
   .vol { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }

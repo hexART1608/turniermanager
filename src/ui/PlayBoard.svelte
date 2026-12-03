@@ -43,17 +43,17 @@
   let showRest = $state(false);
 
   // Sprachansage: Text der nächsten Runde im Voraus erzeugen, damit er beim Start sofort da ist
-  const nextText = $derived(draft && draft.matches.length ? announcement(t, draft.matches, nextNo, { pause: speech.prefs.pause }) : '');
+  const nextAnnouncement = $derived(draft && draft.matches.length ? announcement(t, draft.matches, nextNo, { pause: speech.prefs.pause, style: speech.prefs.style }) : null);
   $effect(() => {
-    const text = nextText;
+    const text = nextAnnouncement?.text;
     if (!speech.active || !text) return;
     const timerId = setTimeout(() => speech.prepare(text), 1500);
     return () => clearTimeout(timerId);
   });
-  const sayAgain = () => current && speech.speak(announcement(t, current.matches, current.no, { pause: speech.prefs.pause }));
+  const sayAgain = () => current && speech.speak(announcement(t, current.matches, current.no, { pause: speech.prefs.pause, style: speech.prefs.style }));
 
   async function callNext() {
-    const textToSay = speech.active ? nextText : '';
+    const toSay = speech.active ? nextAnnouncement : null;
     const notes: string[] = [];
     if (openResults) notes.push(`In Runde ${current!.no} ${openResults === 1 ? 'fehlt noch 1 Ergebnis' : `fehlen noch ${openResults} Ergebnisse`} (kann später im Verlauf nachgetragen werden).`);
     if (timer.data.running) notes.push('Der Timer läuft noch und wird zurückgesetzt.');
@@ -65,7 +65,7 @@
       timer.reset();
       (document.activeElement as HTMLElement | null)?.blur();
       toasts.show('success', `Runde ${nextNo} ist auf den Feldern. Leertaste startet den Timer.`);
-      if (textToSay) void speech.speak(textToSay);
+      if (toSay) void speech.speak(toSay);
     }
   }
 </script>

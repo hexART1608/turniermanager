@@ -175,12 +175,30 @@ Im selben Fenster gibt es die **Sprachansage**: Beim Start einer Runde sagt die 
 welchem Feld spielt („Runde 3. Feld 1: Anne und Finn gegen Jonas und David. Feld 2: …“, auf Wunsch
 mit „Pause haben …“). Die Stimme „Thorsten“ kommt mit der App und ist **unabhängig vom Browser**.
 
-1. Einmal mit Internet **Sprachpaket laden** (ca. 93 MB). Es bleibt danach im Browser gespeichert.
+1. Einmal mit Internet **Sprachpaket laden** (ca. 106 MB). Es bleibt danach im Browser gespeichert.
 2. **Runden ansagen** einschalten, bei Bedarf **Pause mit ansagen**. **Testen** spielt eine
-   Beispielansage.
-3. Beim Start einer Runde wird die Ansage gesprochen, die Musik wird währenddessen leiser. Mit dem
+   Beispielansage mit den gewählten Einstellungen.
+3. Für mehr Stimmung in der Halle gibt es drei Auswahlfelder, die sich frei kombinieren lassen:
+   - **Stimmung:** Thorsten spricht normal, amüsiert, wütend, angewidert, betrunken, müde,
+     überrascht oder flüsternd.
+   - **Effekt:** Stadion-Halle (Nachhall), Echo im Tal, Megafon, Funkgerät (mit Rauschen),
+     Heliumballon (hoch und schnell), Tiefer Riese oder Roboter.
+   - **Ansage-Stil:** Klassisch („Runde 3. Feld 1: …“), Stadionsprecher (mit Fanfare und Jubel),
+     Boxkampf („In der roten Ecke …“, mit Gong), Flughafen („Die Passagiere … werden gebeten …“,
+     mit Ding-Dong), Bahnhof („Auf Feld 1 fährt ein …“) oder Gladiatoren („Ave! …“). Die Stile
+     haben eigene Sprüche für die Pausierenden.
+   
+   Überall gibt es **Zufall**: Dann wechselt es von Runde zu Runde. **Ansage wiederholen** klingt
+   aber genauso wie die erste Ansage.
+4. Beim Start einer Runde wird die Ansage gesprochen, die Musik wird währenddessen leiser. Mit dem
    Knopf **Ansage wiederholen** neben „Runde X“ lässt sich die Ansage **nochmal** abspielen.
-4. **Entfernen** löscht das Paket wieder aus dem Browser.
+5. **Entfernen** löscht das Paket wieder aus dem Browser.
+
+![Sprachansage: Stimmung, Effekt und Ansage-Stil](img/07b-sprachansage.png)
+
+Wer das Sprachpaket schon früher geladen hat, sieht den Knopf **Neue Stimme laden**. Er tauscht
+die alte Stimme gegen die mit den Stimmungen aus. Bis dahin funktioniert die alte Stimme weiter,
+dann allerdings ohne Auswahl der Stimmung.
 
 ![Laufende Runde mit dem Knopf „Ansage wiederholen“ neben „Runde 1“](img/04e-ansage-wiederholen.png)
 

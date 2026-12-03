@@ -123,7 +123,7 @@ test('Anleitung fotografieren', async ({ page, context }) => {
 });
 
 // Ausschnitt mit dem Knopf „Ansage wiederholen“ (braucht das Sprachpaket: npm run voice:fetch)
-test('Anleitung: Ansage-Knopf fotografieren', async ({ page }) => {
+test('Anleitung: Sprachansage und Ansage-Knopf fotografieren', async ({ page }) => {
   test.skip(!existsSync('public/voices/manifest.json'), 'Sprachpaket fehlt (npm run voice:fetch)');
   test.setTimeout(300_000);
   await page.setViewportSize({ width: 1600, height: 900 });
@@ -143,6 +143,10 @@ test('Anleitung: Ansage-Knopf fotografieren', async ({ page }) => {
   await box.getByRole('button', { name: 'Sprachpaket laden' }).click();
   await box.getByText('Bereit: Thorsten').waitFor({ timeout: 120_000 });
   await box.getByLabel('Runden ansagen').check();
+  await box.getByLabel('Stimmung').selectOption({ label: 'Betrunken' });
+  await box.getByLabel('Effekt').selectOption({ label: 'Stadion-Halle' });
+  await box.getByLabel('Ansage-Stil').selectOption({ label: 'Boxkampf' });
+  await box.screenshot({ path: `${OUT}/07b-sprachansage.png` });
   await dlg.getByRole('button', { name: 'Fertig' }).click();
   await page.getByRole('button', { name: /Runde 1 starten/ }).click();
   const btn = page.getByRole('button', { name: 'Ansage wiederholen' });

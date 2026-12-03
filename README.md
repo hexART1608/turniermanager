@@ -52,9 +52,12 @@ bis zum Schließen der Seite.
 ### Sprachansage (optional)
 
 Die Ansage der Runden („Runde 3. Feld 1: Anne und Finn gegen …“) nutzt kein Browser-TTS, sondern
-ein eigenes Sprachpaket: [Piper](https://github.com/rhasspy/piper) mit der Stimme „Thorsten“
-(Datensatz CC0) als ONNX-Modell, dazu espeak-ng als WebAssembly (GPL-3.0) für die Aussprache.
-Die Dateien (ca. 93 MB) liegen nicht im Repository. Bereitstellen:
+ein eigenes Sprachpaket: [Piper](https://github.com/rhasspy/piper) mit der Stimme „Thorsten
+emotional“ (`de_DE-thorsten_emotional-medium`, Datensatz CC0) als ONNX-Modell mit acht Stimmungen
+(normal, amüsiert, wütend, angewidert, betrunken, müde, überrascht, flüsternd), dazu espeak-ng als
+WebAssembly (GPL-3.0) für die Aussprache. Klangeffekte (Stadion-Halle, Megafon, Roboter …) und die
+Jingles (Gong, Fanfare, Jubel) erzeugt Web Audio direkt im Browser, die Ansage-Stile stehen in
+`src/engine/announce.ts`. Die Dateien (ca. 106 MB) liegen nicht im Repository. Bereitstellen:
 
 ```bash
 npm run voice:fetch   # lädt/kopiert alles nach public/voices/ (nicht im Git)

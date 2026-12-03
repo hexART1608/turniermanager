@@ -4,7 +4,9 @@
 // Alle Töne werden auf der AudioContext-Uhr vorausgeplant: Die läuft auch weiter, wenn das
 // Fenster im Hintergrund liegt und der Browser setTimeout drosselt.
 
+import type { Jingle } from '../engine/announce';
 import { idbDelete, idbGet, idbPut } from './idb';
+import { type EffectId, effectDuration, noiseBuffer, playWithEffect } from './voice/effects';
 
 export type SoundKind = 'start' | 'half' | 'end';
 export type SoundSource = 'builtin' | 'custom' | 'off';
@@ -37,8 +39,11 @@ export function setVolume(v: number) {
 /** duration: wie lange der Ton klingt (s) – danach darf die Musik wieder lauter werden */
 export interface Scheduled { stop(): void; duration: number }
 
-/** Spielt fertig erzeugte Sprache über denselben Lautstärkeregler wie die Signaltöne ab. */
-export function playBuffer(buffer: AudioBuffer, gain = 1): Scheduled {
+/**
+ * Spielt fertig erzeugte Sprache über denselben Lautstärkeregler wie die Signaltöne ab,
+ * auf Wunsch mit Klangeffekt und erst ab `delay` Sekunden.
+ */
+export function playBuffer(buffer: AudioBuffer, gain = 1, effect: EffectId = 'none', delay = 0): Scheduled {
   const c = audio();
   const src = c.createBufferSource();
   src.buffer = buffer;
@@ -51,10 +56,82 @@ export function playBuffer(buffer: AudioBuffer, gain = 1): Scheduled {
   limiter.ratio.value = 20;
   limiter.attack.value = 0.003;
   limiter.release.value = 0.15;
-  src.connect(g).connect(limiter).connect(master!);
-  src.start();
-  return { duration: buffer.duration, stop: () => { try { src.stop(); } catch { /* schon beendet */ } } };
+  g.connect(limiter).connect(master!);
+  const stop = playWithEffect(c, src, g, effect, c.currentTime + delay);
+  return { duration: delay + effectDuration(buffer.duration, effect), stop };
 }
+
+// ---------- Jingles vor und nach der Ansage ----------
+
+const JINGLE_DURATION: Record<Jingle, number> = { gong: 1.9, bahnhof: 2.0, fanfare: 1.7, jubel: 3.2 };
+
+function bell(at: number, freq: number, dur: number, peak: number, voices: Voice[]) {
+  // Glocke: Grundton plus unharmonische Obertöne, die schneller verklingen
+  tone(at, freq, dur, 'sine', peak, voices);
+  tone(at, freq * 2.76, dur * 0.5, 'sine', peak * 0.3, voices);
+  tone(at, freq * 5.4, dur * 0.25, 'sine', peak * 0.12, voices);
+}
+
+function crowd(at: number, dur: number, stops: (() => void)[]) {
+  const c = audio();
+  for (const [freq, peak, delay] of [[900, 0.5, 0], [2400, 0.25, 0.1]] as const) {
+    const src = c.createBufferSource();
+    src.buffer = noiseBuffer(c, dur);
+    const bp = c.createBiquadFilter();
+    bp.type = 'bandpass'; bp.frequency.value = freq; bp.Q.value = 0.6;
+    const g = c.createGain();
+    const t0 = at + delay;
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(peak, t0 + 0.45);
+    g.gain.setValueAtTime(peak, t0 + dur * 0.45);
+    g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+    // Schwanken wie bei vielen Stimmen: Verstärkung 1 ± 0,3, nach der Hüllkurve
+    const wobble = c.createGain();
+    const lfo = c.createOscillator();
+    const lfoGain = c.createGain();
+    lfo.frequency.value = 3.3 + delay * 10;
+    lfoGain.gain.value = 0.3;
+    lfo.connect(lfoGain).connect(wobble.gain);
+    src.connect(bp).connect(g).connect(wobble).connect(master!);
+    src.start(t0); lfo.start(t0);
+    src.stop(at + dur); lfo.stop(at + dur);
+    stops.push(() => { try { src.stop(); lfo.stop(); } catch { /* schon beendet */ } });
+  }
+}
+
+/** Gong, Bahnhofs-Dreiklang, Fanfare oder Jubel bei `delay` Sekunden ab jetzt */
+export function jingle(kind: Jingle, delay = 0): Scheduled {
+  const c = audio();
+  const at = c.currentTime + delay;
+  const v: Voice[] = [];
+  const stops: (() => void)[] = [];
+  if (kind === 'gong') {
+    // „Ding-Dong“
+    bell(at, 659, 1.2, 0.35, v);
+    bell(at + 0.55, 523, 1.35, 0.35, v);
+  } else if (kind === 'bahnhof') {
+    bell(at, 784, 0.8, 0.3, v);
+    bell(at + 0.45, 659, 0.8, 0.3, v);
+    bell(at + 0.9, 523, 1.1, 0.3, v);
+  } else if (kind === 'fanfare') {
+    // Ta-ta-ta-taaa
+    for (const [t, f, d] of [[0, 523, 0.16], [0.18, 523, 0.16], [0.36, 523, 0.16], [0.54, 659, 0.3], [0.86, 784, 0.8]] as const) {
+      tone(at + t, f, d, 'sawtooth', 0.12, v);
+      tone(at + t, f * 2, d, 'triangle', 0.08, v);
+    }
+  } else {
+    crowd(at, JINGLE_DURATION.jubel, stops);
+    // ein paar Pfiffe aus der Menge
+    tone(at + 0.5, 1700, 0.35, 'sine', 0.06, v, 2600);
+    tone(at + 1.2, 1500, 0.4, 'sine', 0.05, v, 2400);
+  }
+  return {
+    duration: delay + JINGLE_DURATION[kind],
+    stop: () => { v.forEach(({ osc }) => { try { osc.stop(); } catch { /* schon beendet */ } }); stops.forEach(s => s()); },
+  };
+}
+
+export const jingleDuration = (kind: Jingle) => JINGLE_DURATION[kind];
 
 /** Darf die Audio-Uhr laufen? (Vor dem ersten Klick nach dem Laden nicht.) */
 export function audioRunning(): boolean {
