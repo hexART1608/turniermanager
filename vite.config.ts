@@ -49,8 +49,8 @@ self.addEventListener('fetch', event => {
 
   // Sprachpaket (ca. 93 MB): kommt aus dem eigenen Speicher, den die App beim Laden füllt; nie in den Hauptspeicher des Service Workers
   if (url.pathname.includes('/voices/')) {
-    // die Paketbeschreibung vom Server zeigt, ob es eine neuere Stimme gibt: erst Netz, offline aus dem Speicher
-    if (url.pathname.endsWith('/voices/manifest.json')) {
+    // die Paketbeschreibungen vom Server zeigen, ob es eine neuere Stimme gibt: erst Netz, offline aus dem Speicher
+    if (url.pathname.endsWith('/manifest.json')) {
       event.respondWith(Promise.race([fetch(req), timeout(3000)]).catch(() => caches.match(req, { cacheName: 'voice-pack-v1', ignoreSearch: true }).then(r => r || Response.error())));
       return;
     }

@@ -140,7 +140,7 @@ test('Anleitung: Sprachansage und Ansage-Knopf fotografieren', async ({ page }) 
   await page.getByRole('menuitem', { name: /Töne/ }).click();
   const dlg = page.getByRole('dialog', { name: 'Töne & Signale' });
   const box = dlg.getByLabel('Sprachansage');
-  await box.getByRole('button', { name: 'Sprachpaket laden' }).click();
+  await box.getByRole('group', { name: 'Thorsten' }).getByRole('button', { name: 'Sprachpaket laden' }).click();
   await box.getByText('Bereit: Thorsten').waitFor({ timeout: 120_000 });
   await box.getByLabel('Runden ansagen').check();
   await box.getByLabel('Stimmung').selectOption({ label: 'Betrunken' });

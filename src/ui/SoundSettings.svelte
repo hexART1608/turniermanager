@@ -5,7 +5,7 @@
   import { speech } from '../lib/speech.svelte';
   import { STYLES, compose } from '../engine/announce';
   import { EFFECTS } from '../lib/voice/effects';
-  import { moodLabel } from '../lib/voice/pack';
+  import { ENGINES, type EngineId, speakerLabel } from '../lib/voice/pack';
   import { toasts } from '../lib/toast.svelte';
   import { ui } from '../lib/ui.svelte';
   import Icon from './Icon.svelte';
@@ -21,8 +21,9 @@
   }
 
   const mb = (n: number) => `${Math.round(n / 1e6)} MB`;
-  // „Normal“ zuerst, dann die übrigen Stimmungen
-  const moods = $derived([...speech.moods].sort((a, b) => Number(b === 'neutral') - Number(a === 'neutral')));
+  const engineIds = Object.keys(ENGINES) as EngineId[];
+  // „Normal“ zuerst, dann die übrigen Stimmungen bzw. Sprecher
+  const voices = $derived([...speech.voices].sort((a, b) => Number(b === 'neutral') - Number(a === 'neutral')));
   function testSpeech() {
     // wechselnde Rundennummer: so zeigt „Zufall“ beim Testen verschiedene Varianten
     const no = 1 + Math.floor(Math.random() * 9);
@@ -71,33 +72,63 @@
   <div class="snd speech" aria-label="Sprachansage">
     <div class="snd-head">
       <strong>Sprachansage</strong>
-      <small class="muted">Beim Start einer Runde: „Runde 3. Feld 1: Anne und Finn gegen …“ – mit der Stimme „Thorsten“, unabhängig vom Browser und ohne Internet. Auf Wunsch betrunken, als Roboter oder im Stil einer Boxkampf-Ansage.</small>
+      <small class="muted">Beim Start einer Runde: „Runde 3. Feld 1: Anne und Finn gegen …“ – mit eigenen Stimmen, unabhängig vom Browser und ohne Internet. Auf Wunsch betrunken, als Roboter oder im Stil einer Boxkampf-Ansage.</small>
     </div>
-    {#if speech.status === 'checking'}
-      <p class="muted sp-line">Prüfe Sprachpaket …</p>
-    {:else if speech.status === 'missing'}
+    {#if engineIds.every(id => speech.packs[id].status === 'checking')}
+      <p class="muted sp-line">Prüfe Sprachpakete …</p>
+    {:else if engineIds.every(id => speech.packs[id].status === 'missing')}
       <p class="muted sp-line">Auf diesem Server liegt kein Sprachpaket. Es lässt sich mit <code>npm run voice:fetch</code> bereitstellen.</p>
-    {:else if speech.status === 'available' || speech.status === 'error'}
-      {#if speech.status === 'error'}<p class="alert alert-warning"><Icon name="warning" size={16} /> {speech.error}</p>{/if}
-      <div class="sp-row">
-        <span class="muted sp-line">Sprachpaket nicht geladen ({speech.manifest ? mb(speech.manifest.total) : '≈ 108 MB'}, einmalig mit Internet).</span>
-        <button class="btn btn-sm btn-primary" onclick={() => speech.install()}><Icon name="download" size={14} /> Sprachpaket laden</button>
-      </div>
-    {:else if speech.status === 'installing'}
-      <div class="sp-row">
-        <progress class="sp-bar" max="1" value={speech.progress} aria-label="Sprachpaket wird geladen"></progress>
-        <span class="num">{Math.round(speech.progress * 100)} %</span>
-      </div>
     {:else}
+      <div class="packs">
+        {#each engineIds as id (id)}
+          {@const p = speech.packs[id]}
+          {#if p.status !== 'missing'}
+            <div class="pack" role="group" aria-label={ENGINES[id].label}>
+              <div class="pack-info">
+                <strong>{ENGINES[id].label}</strong>
+                <small class="muted">{ENGINES[id].about}{p.manifest ? ` · ${mb(p.manifest.total)}` : ''}</small>
+              </div>
+              {#if p.status === 'installing'}
+                <span class="pack-act">
+                  <progress class="sp-bar" max="1" value={p.progress} aria-label="Sprachpaket wird geladen"></progress>
+                  <span class="num">{Math.round(p.progress * 100)} %</span>
+                </span>
+              {:else if p.status === 'ready'}
+                <span class="pack-act">
+                  {#if p.update}
+                    <button class="btn btn-sm btn-primary" title={`${p.update.name}${p.update.speakers?.length ? ' mit Stimmungen' : ''}, ${mb(p.update.total)}`} onclick={() => speech.install(id)}><Icon name="download" size={14} /> Neue Stimme laden</button>
+                  {:else}
+                    <span class="chip chip-success"><Icon name="check" size={12} /> geladen</span>
+                  {/if}
+                  <button class="btn btn-sm btn-ghost" onclick={() => speech.remove(id)}><Icon name="trash" size={14} /> Entfernen</button>
+                </span>
+              {:else}
+                <button class="btn btn-sm btn-primary" disabled={p.status === 'checking'} onclick={() => speech.install(id)}><Icon name="download" size={14} /> Sprachpaket laden</button>
+              {/if}
+              {#if p.error}<p class="alert alert-warning pack-err"><Icon name="warning" size={16} /> {p.error}</p>{/if}
+            </div>
+          {/if}
+        {/each}
+      </div>
+      <p class="muted sp-hint">Einmalig mit Internet laden, danach läuft die Ansage offline.</p>
+    {/if}
+    {#if speech.installed.length}
       <div class="sp-row">
         <label class="sp-sw"><input type="checkbox" class="mini-switch" checked={speech.prefs.enabled} onchange={e => speech.setPrefs({ enabled: e.currentTarget.checked })} /> <span>Runden ansagen</span></label>
         <label class="sp-sw"><input type="checkbox" class="mini-switch" checked={speech.prefs.pause} onchange={e => speech.setPrefs({ pause: e.currentTarget.checked })} /> <span>Pause mit ansagen</span></label>
       </div>
       <div class="sp-grid">
-        {#if moods.length}
-          <label>Stimmung
-            <select class="input sel" value={speech.prefs.mood} onchange={e => speech.setPrefs({ mood: e.currentTarget.value })}>
-              {#each moods as m (m)}<option value={m}>{moodLabel(m)}</option>{/each}
+        {#if speech.installed.length > 1}
+          <label>Stimme
+            <select class="input sel" value={speech.engine} onchange={e => speech.setPrefs({ engine: e.currentTarget.value as EngineId })}>
+              {#each speech.installed as id (id)}<option value={id}>{ENGINES[id].label}</option>{/each}
+            </select>
+          </label>
+        {/if}
+        {#if voices.length}
+          <label>{speech.engine === 'supertonic' ? 'Sprecher' : 'Stimmung'}
+            <select class="input sel" value={speech.voice} onchange={e => speech.setVoice(e.currentTarget.value)}>
+              {#each voices as m (m)}<option value={m}>{speakerLabel(m)}</option>{/each}
               <option value="zufall">Zufall</option>
             </select>
           </label>
@@ -115,18 +146,9 @@
           </select>
         </label>
       </div>
-      {#if speech.update}
-        <div class="sp-row">
-          <span class="muted sp-line">Neue Stimme verfügbar: {speech.update.name}{speech.update.speakers?.length ? ' mit Stimmungen' : ''} ({mb(speech.update.total)}).</span>
-          <button class="btn btn-sm btn-primary" onclick={() => speech.install()}><Icon name="download" size={14} /> Neue Stimme laden</button>
-        </div>
-      {/if}
       <div class="sp-row">
-        <span class="muted sp-line" role="status">{speech.speaking ? 'spricht …' : `Bereit: ${speech.manifest?.name ?? 'Thorsten'}, läuft offline.`}</span>
-        <span class="sp-btns">
-          <button class="btn btn-sm" onclick={testSpeech} disabled={speech.speaking}><Icon name="play" size={13} /> Testen</button>
-          <button class="btn btn-sm btn-ghost" onclick={() => speech.remove()}><Icon name="trash" size={14} /> Entfernen</button>
-        </span>
+        <span class="muted sp-line" role="status">{speech.rendering ? 'Ansage wird erzeugt …' : speech.speaking ? 'spricht …' : `Bereit: ${ENGINES[speech.engine].label}, läuft offline.`}</span>
+        <button class="btn btn-sm" onclick={testSpeech} disabled={speech.speaking}><Icon name="play" size={13} /> Testen</button>
       </div>
       <div class="vol sp-vol">
         <Icon name="sound" />
@@ -179,8 +201,15 @@
   .sp-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
   .sp-line { margin: 0; font-size: 13px; }
   .sp-vol { margin: 0; }
-  .sp-btns { display: inline-flex; gap: 6px; }
   .sp-bar { flex: 1; height: 10px; accent-color: var(--accent); }
+  .packs { display: flex; flex-direction: column; gap: 6px; }
+  .pack { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 9px 11px; border-radius: 10px; background: var(--surface); border: 1px solid var(--border); }
+  .pack-info { display: flex; flex-direction: column; min-width: 0; flex: 1 1 220px; }
+  .pack-info small { font-size: 12px; }
+  .pack-act { display: inline-flex; align-items: center; gap: 6px; }
+  .pack-act .sp-bar { width: 140px; flex: none; }
+  .pack-err { flex-basis: 100%; margin: 0; }
+  .sp-hint { margin: 0; font-size: 12px; }
   .sp-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
   .sp-grid label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; font-weight: 600; color: var(--fg-muted); }
   .sp-grid select { min-height: 34px; font-size: 14px; font-weight: 500; color: var(--fg); }

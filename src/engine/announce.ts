@@ -7,6 +7,7 @@ export type Jingle = 'gong' | 'bahnhof' | 'fanfare' | 'jubel';
 export type StyleId = 'klassisch' | 'stadion' | 'boxring' | 'flughafen' | 'bahnhof' | 'arena';
 export type StyleChoice = StyleId | 'zufall';
 
+/** text kann Ausdrucks-Marken wie <laugh> oder <sigh> enthalten (siehe forEngine in voice/pack.ts) */
 export interface Announcement { text: string; intro?: Jingle; outro?: Jingle }
 export interface Field { court: number; a: readonly string[]; b: readonly string[] }
 
@@ -55,7 +56,7 @@ const BUILDERS: Record<StyleId, Builder> = {
     intro: 'fanfare',
     outro: 'jubel',
     text: [
-      pick(['Meine Damen und Herren, liebe Sportsfreunde!', 'Hallo Sporthalle! Seid ihr bereit?', 'Und jetzt alle mal herhören!'], no),
+      pick(['Meine Damen und Herren, liebe Sportsfreunde!', 'Hallo Sporthalle! <laugh> Seid ihr bereit?', 'Und jetzt alle mal herhören!'], no),
       `Hier kommt Runde ${no}!`,
       ...fields.map(f => `Auf Feld ${f.court}: ${list(f.a)}! Und ihre Gegner: ${list(f.b)}!`),
       ...(rest.length ? [pick([
@@ -101,7 +102,7 @@ const BUILDERS: Record<StyleId, Builder> = {
       ...fields.map(f => `Auf Feld ${f.court} fährt ein: ${list(f.a)} gegen ${list(f.b)}.`),
       'Bitte Vorsicht bei der Einfahrt.',
       ...(rest.length ? [pick([
-        `${list(rest)}: Ihr Anschluss fällt heute leider aus.`,
+        `<sigh> ${list(rest)}: Ihr Anschluss fällt heute leider aus.`,
         `Für ${list(rest)} verzögert sich die Weiterfahrt um etwa eine Runde. Grund dafür ist eine Pause im Betriebsablauf.`,
         `${list(rest)}: Bitte nicht einsteigen, dieser Zug endet hier.`,
       ], no, 1)] : []),
@@ -116,7 +117,7 @@ const BUILDERS: Record<StyleId, Builder> = {
       ...fields.map(f => `In die Arena auf Feld ${f.court} treten: ${list(f.a)}. Ihnen gegenüber: ${list(f.b)}.`),
       ...(rest.length ? [pick([
         `Auf der Tribüne bleiben ${list(rest)} und reichen Weintrauben.`,
-        `Der Kaiser gewährt ${list(rest)} eine Pause.`,
+        `<laugh> Der Kaiser gewährt ${list(rest)} eine Pause.`,
       ], no, 1)] : []),
       'Kämpft tapfer!',
     ].join(' '),

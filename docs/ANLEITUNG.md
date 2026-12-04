@@ -175,12 +175,22 @@ Im selben Fenster gibt es die **Sprachansage**: Beim Start einer Runde sagt die 
 welchem Feld spielt („Runde 3. Feld 1: Anne und Finn gegen Jonas und David. Feld 2: …“, auf Wunsch
 mit „Pause haben …“). Die Stimme „Thorsten“ kommt mit der App und ist **unabhängig vom Browser**.
 
-1. Einmal mit Internet **Sprachpaket laden** (ca. 106 MB). Es bleibt danach im Browser gespeichert.
+1. Einmal mit Internet ein **Sprachpaket laden**. Es bleibt danach im Browser gespeichert. Zur
+   Wahl stehen zwei Stimmen, auch beide zusammen:
+   - **Thorsten** (ca. 106 MB): eine Stimme mit acht Stimmungen, die Ansage ist in ein bis zwei
+     Sekunden fertig.
+   - **Supertonic 3** (ca. 410 MB): zehn Sprecher (Mann 1–5, Frau 1–5), klingt sehr natürlich und
+     kann lachen oder seufzen. Sie braucht mehr Rechenzeit: Eine Ansage von zehn Sekunden ist auf
+     einem üblichen Laptop nach etwa 15 Sekunden fertig. Die nächste Runde wird im Hintergrund
+     vorbereitet, beim Start ist sie deshalb meist schon da. Beim **Testen** steht so lange
+     „Ansage wird erzeugt …“.
+
+   Sind beide geladen, wählst du unter **Stimme**, wer spricht.
 2. **Runden ansagen** einschalten, bei Bedarf **Pause mit ansagen**. **Testen** spielt eine
    Beispielansage mit den gewählten Einstellungen.
 3. Für mehr Stimmung in der Halle gibt es drei Auswahlfelder, die sich frei kombinieren lassen:
-   - **Stimmung:** Thorsten spricht normal, amüsiert, wütend, angewidert, betrunken, müde,
-     überrascht oder flüsternd.
+   - **Stimmung** (Thorsten): normal, amüsiert, wütend, angewidert, betrunken, müde, überrascht
+     oder flüsternd. Bei Supertonic heißt das Feld **Sprecher**.
    - **Effekt:** Stadion-Halle (Nachhall), Echo im Tal, Megafon, Funkgerät (mit Rauschen),
      Heliumballon (hoch und schnell), Tiefer Riese oder Roboter.
    - **Ansage-Stil:** Klassisch („Runde 3. Feld 1: …“), Stadionsprecher (mit Fanfare und Jubel),
@@ -192,7 +202,7 @@ mit „Pause haben …“). Die Stimme „Thorsten“ kommt mit der App und ist 
    aber genauso wie die erste Ansage.
 4. Beim Start einer Runde wird die Ansage gesprochen, die Musik wird währenddessen leiser. Mit dem
    Knopf **Ansage wiederholen** neben „Runde X“ lässt sich die Ansage **nochmal** abspielen.
-5. **Entfernen** löscht das Paket wieder aus dem Browser.
+5. **Entfernen** löscht das jeweilige Paket wieder aus dem Browser.
 
 ![Sprachansage: Stimmung, Effekt und Ansage-Stil](img/07b-sprachansage.png)
 

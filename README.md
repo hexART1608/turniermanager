@@ -57,10 +57,21 @@ emotional“ (`de_DE-thorsten_emotional-medium`, Datensatz CC0) als ONNX-Modell 
 (normal, amüsiert, wütend, angewidert, betrunken, müde, überrascht, flüsternd), dazu espeak-ng als
 WebAssembly (GPL-3.0) für die Aussprache. Klangeffekte (Stadion-Halle, Megafon, Roboter …) und die
 Jingles (Gong, Fanfare, Jubel) erzeugt Web Audio direkt im Browser, die Ansage-Stile stehen in
-`src/engine/announce.ts`. Die Dateien (ca. 106 MB) liegen nicht im Repository. Bereitstellen:
+`src/engine/announce.ts`.
+
+Zweite, optionale Engine: [Supertonic 3](https://huggingface.co/Supertone/supertonic-3) von
+Supertone (31 Sprachen, hier Deutsch, zehn Sprecher, Ausdrucks-Marken wie `<laugh>`/`<sigh>`).
+Das Modell steht unter OpenRAIL-M (Nutzungsbeschränkungen und Namensnennung), der Beispielcode, an
+dem sich `src/lib/voice/supertonic.worker.ts` orientiert, unter MIT. Es läuft mit derselben
+ONNX-Laufzeit, ist aber deutlich größer (ca. 410 MB) und langsamer (mit 5 statt 8 Rechenschritten
+etwa 1,5 s Rechenzeit pro Sekunde Sprache, ein Thread). Zahlen werden vorher in Wörter umgewandelt
+(`src/lib/voice/numbers.ts`).
+
+Die Dateien liegen nicht im Repository. Bereitstellen:
 
 ```bash
-npm run voice:fetch   # lädt/kopiert alles nach public/voices/ (nicht im Git)
+npm run voice:fetch   # lädt/kopiert alles nach public/voices/ (nicht im Git, ca. 520 MB)
+# nur Thorsten:        npm run voice:fetch -- --ohne-supertonic
 bash deploy/publish.sh
 ```
 

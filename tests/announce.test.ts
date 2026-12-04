@@ -125,3 +125,28 @@ describe('Lautheit der Sprache', () => {
     expect(normalizeSpeech(new Float32Array(100))).toBe(1);
   });
 });
+
+import { numberWord, spellNumbers } from '../src/lib/voice/numbers';
+import { forEngine, speakerLabel } from '../src/lib/voice/pack';
+
+describe('Supertonic: Text vorbereiten', () => {
+  it('Zahlen als deutsche Wörter', () => {
+    const cases: [number, string][] = [[0, 'null'], [1, 'eins'], [7, 'sieben'], [12, 'zwölf'], [16, 'sechzehn'], [17, 'siebzehn'], [20, 'zwanzig'],
+      [21, 'einundzwanzig'], [30, 'dreißig'], [99, 'neunundneunzig'], [100, 'einhundert'], [101, 'einhunderteins'], [234, 'zweihundertvierunddreißig'],
+      [1000, 'eintausend'], [2026, 'zweitausendsechsundzwanzig'], [21000, 'einundzwanzigtausend']];
+    for (const [n, w] of cases) expect(numberWord(n), String(n)).toBe(w);
+    expect(spellNumbers('Runde 3. Feld 12: …')).toBe('Runde drei. Feld zwölf: …');
+    expect(numberWord(-1)).toBe('-1');
+  });
+  it('Ausdrucks-Marken nur für Supertonic', () => {
+    const t = 'Hallo Sporthalle! <laugh> Seid ihr bereit? <sigh> Ben: Ihr Anschluss fällt aus.';
+    expect(forEngine(t, 'supertonic')).toBe(t);
+    expect(forEngine(t, 'piper')).toBe('Hallo Sporthalle! Seid ihr bereit? Ben: Ihr Anschluss fällt aus.');
+    expect(forEngine('<laugh> Der Kaiser', 'piper')).toBe('Der Kaiser');
+  });
+  it('Namen der Sprecher und Stimmungen', () => {
+    expect(speakerLabel('M1')).toBe('Mann 1');
+    expect(speakerLabel('F5')).toBe('Frau 5');
+    expect(speakerLabel('drunk')).toBe('Betrunken');
+  });
+});
