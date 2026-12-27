@@ -66,6 +66,16 @@ export function exportTournament() {
   toasts.show('success', 'Turnier exportiert.');
 }
 
+/** Ganze App als eine HTML-Datei (für PCs ohne Internet) */
+export function downloadOfflineFile() {
+  const a = document.createElement('a');
+  a.href = `./${__OFFLINE_FILE__}`;
+  a.download = __OFFLINE_FILE__;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+}
+
 export function importTournament() {
   const input = document.createElement('input');
   input.type = 'file';

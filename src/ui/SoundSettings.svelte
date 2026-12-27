@@ -69,6 +69,7 @@
     <span class="num">{Math.round(timer.sound.volume * 100)} %</span>
   </div>
 
+  {#if !__OFFLINE__}
   <div class="snd speech" aria-label="Sprachansage">
     <div class="snd-head">
       <strong>Sprachansage</strong>
@@ -158,6 +159,7 @@
       {#if speech.error}<p class="alert alert-warning"><Icon name="warning" size={16} /> {speech.error}</p>{/if}
     {/if}
   </div>
+  {/if}
 
   {#each kinds as k (k)}
     <div class="snd">

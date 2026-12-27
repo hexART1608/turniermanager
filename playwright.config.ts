@@ -16,7 +16,7 @@ export default defineConfig({
     locale: 'de-DE',
   },
   webServer: live ? undefined : {
-    command: 'npx vite build && npx vite preview',
+    command: 'npm run build && npx vite preview',
     url: 'http://localhost:5181/turnier/',
     reuseExistingServer: true,
     timeout: 120_000,

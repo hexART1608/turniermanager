@@ -1,8 +1,51 @@
 import { createHash } from 'node:crypto';
 import { execSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import pkg from './package.json' with { type: 'json' };
 import { defineConfig, type Plugin } from 'vite';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
+
+const OFFLINE_FILE = 'turniermanager-offline.html';
+
+/**
+ * vite build --mode offline: packt die ganze App in eine einzige HTML-Datei, die ohne Server
+ * per Doppelklick läuft (file://). Ohne Sprachansage und Spotify, siehe __OFFLINE__ im Code.
+ */
+function singleFile(): Plugin {
+  return {
+    name: 'turnier-offline-datei',
+    apply: 'build',
+    enforce: 'post',
+    generateBundle: {
+      order: 'post',
+      handler(_opts, bundle) {
+        const html = bundle['index.html'];
+        if (html?.type !== 'asset') this.error('index.html fehlt im Build');
+        const icon = `data:image/svg+xml;base64,${readFileSync('public/icon.svg').toString('base64')}`;
+        const file = (path: string) => {
+          const f = bundle[path.replace(/^.*?assets\//, 'assets/')];
+          if (!f) this.error(`${path} fehlt im Build`);
+          return f.type === 'chunk' ? f.code : String(f.source);
+        };
+        const page = String(html.source)
+          .replace(/\s*<link rel="manifest"[^>]*>/, '')
+          .replace(/(<link rel="icon" href=")[^"]*/, (_, a: string) => a + icon)
+          .replace(/<link rel="stylesheet"[^>]*href="([^"]+)"[^>]*>/g, (_, href: string) => {
+            // nur eingebettete Schriften (lateinisch, woff2) behalten
+            const css = file(href)
+              .replace(/,\s*url\((?!["']?data:)[^)]*\)\s*format\([^)]*\)/g, '')
+              .replace(/@font-face\s*\{[^}]*\}/g, f => (f.includes('data:') ? f : ''));
+            return `<style>${css}</style>`;
+          })
+          .replace(/<script type="module"[^>]*src="([^"]+)"[^>]*><\/script>/g, (_, src: string) =>
+            `<script type="module">${file(src).replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '\\x3C!--')}</script>`);
+        if (/(?:src|href)="(?!data:)[^"]*assets\//.test(page)) this.error('Die Offline-Datei verweist noch auf andere Dateien');
+        for (const name of Object.keys(bundle)) delete bundle[name];
+        this.emitFile({ type: 'asset', fileName: OFFLINE_FILE, source: page });
+      },
+    },
+  };
+}
 
 /**
  * Erzeugt beim Build dist/sw.js mit der Liste aller Dateien. So ist nach dem ersten Aufruf
@@ -46,6 +89,9 @@ self.addEventListener('fetch', event => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== location.origin || !url.pathname.startsWith(new URL('./', self.registration.scope).pathname)) return;
+
+  // Offline-Datei zum Herunterladen: immer frisch vom Server, nie als Startseite merken
+  if (url.pathname.endsWith('/${OFFLINE_FILE}')) return;
 
   // Sprachpaket (ca. 93 MB): kommt aus dem eigenen Speicher, den die App beim Laden füllt; nie in den Hauptspeicher des Service Workers
   if (url.pathname.includes('/voices/')) {
@@ -99,12 +145,22 @@ function buildVersion(): string {
 }
 
 // Die App läuft unter https://buchstabenklau.ddns.net/turnier/
-export default defineConfig({
+export default defineConfig(({ mode }) => {
+  const offline = mode === 'offline';
+  return {
   base: '/turnier/',
-  define: { __APP_VERSION__: JSON.stringify(buildVersion()) },
-  plugins: [svelte(), serviceWorker()],
-  build: { target: 'es2022', assetsInlineLimit: 0 },
+  define: {
+    __APP_VERSION__: JSON.stringify(buildVersion() + (offline ? ' · Offline-Datei' : '')),
+    __OFFLINE__: JSON.stringify(offline),
+    __OFFLINE_FILE__: JSON.stringify(OFFLINE_FILE),
+  },
+  plugins: [svelte(), offline ? singleFile() : serviceWorker()],
+  build: offline
+    // kommt zum normalen Build in dist/ dazu
+    ? { target: 'es2022', emptyOutDir: false, copyPublicDir: false, assetsInlineLimit: (f: string) => /\.png$|-latin-(ext-)?[^/]*\.woff2$/.test(f) }
+    : { target: 'es2022', assetsInlineLimit: 0 },
   server: { port: 5180, strictPort: true },
   preview: { port: 5181, strictPort: true },
   test: { include: ['tests/**/*.test.ts'] },
+  };
 });

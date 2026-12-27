@@ -1,6 +1,6 @@
 <script lang="ts">
   import { store } from '../lib/store.svelte';
-  import { ui, openBeamer, exportTournament, importTournament, startNewTournament } from '../lib/ui.svelte';
+  import { ui, openBeamer, downloadOfflineFile, exportTournament, importTournament, startNewTournament } from '../lib/ui.svelte';
   import ClubLogo from './ClubLogo.svelte';
   import Icon from './Icon.svelte';
   import Menu from './Menu.svelte';
@@ -64,6 +64,7 @@
         { divider: true },
         { icon: 'download', label: 'Turnier exportieren', run: exportTournament },
         { icon: 'upload', label: 'Turnier importieren …', run: importTournament },
+        ...(__OFFLINE__ ? [] : [{ icon: 'download' as const, label: 'Offline-Datei laden', run: downloadOfflineFile }]),
         { divider: true },
         { icon: 'restart', label: 'Neues Turnier …', run: startNewTournament, danger: true },
       ]} />
@@ -77,6 +78,14 @@
   <div class="info-backdrop" onclick={() => (showInfo = false)}></div>
   <div class="info-pop" role="dialog" aria-label="Offline nutzen">
     <header><h2>Offline nutzen</h2><button type="button" class="x" aria-label="Schließen" onclick={() => (showInfo = false)}>✕</button></header>
+    {#if __OFFLINE__}
+    <ul>
+      <li>Das ist die <b>Offline-Datei</b>: Alles steckt in dieser einen Datei, sie braucht nie Internet. Am besten mit <b>Chrome oder Edge</b> öffnen.</li>
+      <li>Turnier, Timer, Töne, Beamer und Musik vom PC laufen. <b>Sprachansage und Spotify</b> gibt es nur auf der Webseite.</li>
+      <li>Der Stand wird nach jeder Änderung <b>in diesem Browser</b> gespeichert, nicht in der Datei. Auf einen anderen PC oder die Webseite kommt er per Export/Import.</li>
+      <li>Eigene Töne und Musik einmal neu einrichten. Für eine neue Version die Datei austauschen.</li>
+    </ul>
+    {:else}
     <ol>
       <li>Seite <b>einmal mit Internet</b> öffnen – dabei legt der Browser alle Dateien im Cache ab. Danach startet sie auch ohne Netz.</li>
       <li><b>Chrome / Edge:</b> in der Adressleiste auf „Installieren“ klicken (oder Menü → „App installieren“). <b>Safari (Mac):</b> Datei → „Zum Dock hinzufügen“.</li>
@@ -89,6 +98,9 @@
       <li>Daten liegen <b>pro Gerät und Browser</b>. Zwischen Geräten per Export/Import übertragen. Beim Löschen der Browserdaten geht der Offline-Cache verloren.</li>
       <li>Eigene Töne und die Spotify-Anmeldung auf jedem Gerät einmal einrichten.</li>
     </ul>
+    <p>Für einen PC ganz ohne Internet: die App als <b>eine einzelne Datei</b> laden, auf den Stick kopieren und per Doppelklick öffnen (ohne Sprachansage und Spotify).</p>
+    <button type="button" class="btn btn-sm" onclick={downloadOfflineFile}><Icon name="download" size={14} /> Offline-Datei laden</button>
+    {/if}
   </div>
 {/if}
 

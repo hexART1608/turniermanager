@@ -22,7 +22,7 @@
   // Quelle: Spotify oder lokale Dateien (gemerkt; ohne Spotify-Einrichtung zuerst lokal)
   type Source = 'spotify' | 'local';
   const savedSource = readJson(`${KEYS.music}.source`);
-  let source = $state<Source>(savedSource === 'spotify' || savedSource === 'local' ? savedSource : (spotify.configured ? 'spotify' : 'local'));
+  let source = $state<Source>(__OFFLINE__ ? 'local' : savedSource === 'spotify' || savedSource === 'local' ? savedSource : (spotify.configured ? 'spotify' : 'local'));
   function setSource(s: Source) { source = s; writeJson(`${KEYS.music}.source`, s); }
 
   // ---------- Position (verschiebbar, gemerkt) ----------
@@ -98,6 +98,7 @@
     <button class="btn btn-ghost btn-icon btn-sm" aria-label="Musikfenster schließen (Musik läuft weiter)" title="Schließen – Musik läuft weiter" onclick={() => (music.panelOpen = false)}><Icon name="x" size={16} /></button>
   </header>
 
+  {#if !__OFFLINE__}
   <nav class="tabs" aria-label="Musikquelle">
     <button class:on={source === 'spotify'} aria-pressed={source === 'spotify'} onclick={() => setSource('spotify')}>
       <span class="sdot" class:live={spotify.playing}></span> Spotify
@@ -106,6 +107,7 @@
       {#if music.playing}<span class="eq" aria-hidden="true"><i></i><i></i><i></i></span>{:else}<Icon name="folder" size={14} />{/if} Dieser Rechner
     </button>
   </nav>
+  {/if}
 
   {#if source === 'spotify'}
     <SpotifyPanel {mini} />

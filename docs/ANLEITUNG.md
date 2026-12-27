@@ -403,6 +403,19 @@ Im Menü oben rechts:
   Kopfzeile).
 - Der Informationsknopf neben dem Titel fasst das zusammen.
 
+### Offline-Datei für den USB-Stick
+
+Für einen PC ganz ohne Internet gibt es die App als eine einzelne Datei
+(`turniermanager-offline.html`): im Menü oben rechts oder beim Informationsknopf auf
+**Offline-Datei laden** klicken, auf den Stick oder PC kopieren, per Doppelklick öffnen.
+
+- Am besten **Chrome oder Edge** nehmen.
+- Turnier, Timer, Töne, Beamer und Musik vom PC laufen. **Sprachansage und Spotify** gibt es nur
+  auf der Webseite.
+- Der Stand wird im Browser des PCs gespeichert, nicht in der Datei. Von oder zu der Webseite kommt
+  er per **Export/Import**. Eigene Töne und Musik einmal neu einrichten.
+- Für eine neue Version die Datei neu laden und austauschen.
+
 ## Tastenkürzel
 
 **Steuerfenster**

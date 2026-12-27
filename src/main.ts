@@ -8,6 +8,6 @@ const isBeamer = location.hash.startsWith('#/beamer');
 document.title = isBeamer ? 'Turnier · Beamer' : 'Turniermanager';
 mount(isBeamer ? Beamer : App, { target });
 
-if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+if (!__OFFLINE__ && import.meta.env.PROD && 'serviceWorker' in navigator) {
   navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(err => console.warn('Offline-Modus nicht verfügbar', err));
 }

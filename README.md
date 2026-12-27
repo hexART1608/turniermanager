@@ -7,6 +7,9 @@ Live: https://buchstabenklau.ddns.net/turnier/ (nach dem ersten Aufruf auch offl
 
 **Ausführliche Anleitung mit allen Funktionen: [docs/ANLEITUNG.md](docs/ANLEITUNG.md)**
 
+`npm run build` erzeugt zusätzlich `dist/turniermanager-offline.html`: die ganze App in einer Datei,
+läuft per Doppelklick ohne Server (ohne Sprachansage und Spotify). Schalter im Code: `__OFFLINE__`.
+
 ## Ablauf am Turniertag
 
 1. **Vorbereitung:** Spielform wählen (Geübt + Gast, Mixed, freie Partner, feste Doppel, Einzel),

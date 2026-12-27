@@ -23,6 +23,7 @@
     store.connect();
     timer.connect();
     void music.init();
+    if (__OFFLINE__) return;
     void spotify.init();
     void speech.init();
     return () => spotify.destroy();
