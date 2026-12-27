@@ -18,7 +18,8 @@ import {
   usesPools,
 } from './types';
 import { type Rng, catchUpOffset, checkStart, completeFixedTeams, generateMatches, matchesPerRound } from './pairing';
-import { sittingOut } from './ranking';
+import { openTies, sittingOut } from './ranking';
+import { resolveTie } from './tiebreak';
 import { buildRibbonPlan, openPairCount } from './ribbon';
 
 export class ActionError extends Error {}
@@ -309,6 +310,65 @@ export function finish(t: Tournament, now = Date.now()): Tournament {
   const next = clone(t);
   next.phase = 'finished';
   next.finishedAt = now;
+  next.tiebreak = null;
+  // Gleichstand vorn: erst Entscheidungsspiele anbieten, dann die Siegerehrung
+  if (hasTies(next)) next.tiebreak = { open: true, matches: [] };
+  return next;
+}
+
+// ---------- Entscheidungsspiele ----------
+
+/** Gleichstand auf den Plätzen 1–3, gesamt oder in einem der Töpfe. */
+export function hasTies(t: Tournament): boolean {
+  return ([undefined, ...(usesPools(t.settings) ? [1, 2] as const : [])]).some(pool => openTies(t, pool).length > 0);
+}
+
+function withTiebreak(t: Tournament): Tournament & { tiebreak: NonNullable<Tournament['tiebreak']> } {
+  if (t.phase !== 'finished') fail('Entscheidungsspiele gibt es erst nach dem Turnierende.');
+  const next = clone(t);
+  return { ...next, tiebreak: next.tiebreak ?? { open: true, matches: [] } };
+}
+
+export function setTiebreakOpen(t: Tournament, open: boolean): Tournament {
+  const next = withTiebreak(t);
+  next.tiebreak.open = open;
+  return next;
+}
+
+/** Jeder gegen jeden im Einzel; schon angesetzte Begegnungen dieses Durchgangs bleiben. */
+export function addTieMatches(t: Tournament, ids: number[]): Tournament {
+  const next = withTiebreak(t);
+  const { matches } = next.tiebreak;
+  const [group, ...rest] = resolveTie(ids, matches);
+  if (!group || rest.length || ids.length < 2) fail('Hier gibt es keinen Gleichstand mehr.');
+  const { stage } = group!;
+  ids.forEach((a, i) => ids.slice(i + 1).forEach(b => {
+    const met = matches.some(m => m.stage === stage && ((m.teamA.includes(a) && m.teamB.includes(b)) || (m.teamA.includes(b) && m.teamB.includes(a))));
+    if (!met) matches.push({ stage, teamA: [a], teamB: [b], winner: null });
+  }));
+  return next;
+}
+
+export function setTieTeams(t: Tournament, idx: number, teamA: number[], teamB: number[]): Tournament {
+  const next = withTiebreak(t);
+  const m = next.tiebreak.matches[idx] ?? fail('Spiel nicht gefunden.');
+  const all = [...teamA, ...teamB];
+  all.forEach(id => findPlayer(next, id));
+  if (teamA.length !== teamB.length || teamA.length < 1 || teamA.length > 2 || new Set(all).size !== all.length) fail('So passt die Paarung nicht.');
+  Object.assign(m, { teamA, teamB, winner: null });
+  return next;
+}
+
+export function setTieWinner(t: Tournament, idx: number, winner: Side | null): Tournament {
+  const next = withTiebreak(t);
+  (next.tiebreak.matches[idx] ?? fail('Spiel nicht gefunden.')).winner = winner;
+  return next;
+}
+
+export function removeTieMatch(t: Tournament, idx: number): Tournament {
+  const next = withTiebreak(t);
+  if (!next.tiebreak.matches[idx]) fail('Spiel nicht gefunden.');
+  next.tiebreak.matches.splice(idx, 1);
   return next;
 }
 
@@ -317,6 +377,7 @@ export function resume(t: Tournament, rng: Rng = Math.random): Tournament {
   const next = clone(t);
   next.phase = 'running';
   next.finishedAt = null;
+  next.tiebreak = null; // nach weiteren Runden gilt ein anderer Gleichstand
   if (next.plan !== null) {
     // fehlen noch Partnerschaften (z. B. neue Spieler), geht der Plan weiter; sonst wird frei weitergelost
     const moreToPlay = next.settings.roundMode === 'auto' ? openPairCount(next) > 0

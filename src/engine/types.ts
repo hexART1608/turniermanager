@@ -71,6 +71,15 @@ export interface Draft {
   edited: boolean;
 }
 
+/** Entscheidungsspiel zwischen Gleichplatzierten, Einzel oder Doppel (unabhängig von der Spielform). */
+export interface TieMatch {
+  /** Durchgang: erst wenn danach noch Gleichstand ist, folgt der nächste */
+  stage: number;
+  teamA: number[];
+  teamB: number[];
+  winner: Side | null;
+}
+
 export interface Tournament {
   version: 1;
   phase: Phase;
@@ -87,6 +96,8 @@ export interface Tournament {
   plan: Match[][] | null;
   /** der Spielplan wurde von Hand geändert (wird dann nicht mehr automatisch neu berechnet) */
   planEdited: boolean;
+  /** Entscheidungsspiele nach dem Turnierende; `open` = noch nicht bei der Siegerehrung */
+  tiebreak: { open: boolean; matches: TieMatch[] } | null;
   createdAt: number;
   startedAt: number | null;
   finishedAt: number | null;
@@ -132,6 +143,7 @@ export function newTournament(now = Date.now()): Tournament {
     draft: null,
     plan: null,
     planEdited: false,
+    tiebreak: null,
     createdAt: now,
     startedAt: null,
     finishedAt: null,

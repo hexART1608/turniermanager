@@ -11,6 +11,7 @@ import {
   type Round,
   type Settings,
   type Side,
+  type TieMatch,
   type Tournament,
   LIMITS,
   defaultSettings,
@@ -123,6 +124,19 @@ function parsePlayers(v: unknown): Player[] {
   return out;
 }
 
+function parseTiebreak(v: unknown, ids: Set<number>): Tournament['tiebreak'] {
+  if (!isObj(v)) return null;
+  const matches: TieMatch[] = [];
+  for (const raw of Array.isArray(v.matches) ? v.matches : []) {
+    if (!isObj(raw)) continue;
+    const size = Array.isArray(raw.teamA) && raw.teamA.length === 2 ? 2 : 1;
+    const teamA = parseTeam(raw.teamA, ids, size), teamB = parseTeam(raw.teamB, ids, size);
+    if (!teamA || !teamB || new Set([...teamA, ...teamB]).size !== 2 * size) continue;
+    matches.push({ stage: Math.max(1, int(raw.stage) ?? 1), teamA, teamB, winner: parseSide(raw.winner) });
+  }
+  return { open: v.open === true, matches };
+}
+
 function finishParse(base: { settings: Settings; players: Player[]; rawRounds: unknown; rawDraft: unknown; rawPlan?: unknown; rawFixed: unknown; phase: unknown; times: Obj }): Tournament {
   const { settings, players } = base;
   const ids = new Set(players.map(p => p.id));
@@ -170,6 +184,7 @@ function finishParse(base: { settings: Settings; players: Player[]; rawRounds: u
     draft: phase === 'setup' ? null : draft,
     plan: phase === 'setup' || !settings.ribbon ? null : plan,
     planEdited: phase !== 'setup' && base.times.planEdited === true,
+    tiebreak: phase === 'finished' ? parseTiebreak(base.times.tiebreak, ids) : null,
     startedAt: phase === 'setup' ? null : int(base.times.startedAt) ?? t.createdAt,
     finishedAt: phase === 'finished' ? int(base.times.finishedAt) ?? Date.now() : null,
   };

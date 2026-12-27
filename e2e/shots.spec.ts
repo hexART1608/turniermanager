@@ -42,6 +42,7 @@ test('Ansichten fotografieren', async ({ page, context }) => {
   await page.getByRole('button', { name: 'Spielbetrieb' }).click();
   await page.getByRole('button', { name: 'Turnier beenden' }).click();
   await page.getByRole('button', { name: 'Zur Siegerehrung' }).click();
+  await page.getByRole('button', { name: 'Ohne Stechen zur Siegerehrung' }).click();
   await page.waitForTimeout(1500);
   await page.screenshot({ path: `${OUT}/09-siegerehrung.png`, fullPage: true });
   await beamer.waitForTimeout(1600);

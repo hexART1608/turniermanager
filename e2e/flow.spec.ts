@@ -131,6 +131,7 @@ test('Einstellungen nach dem Start gesperrt, Turnier beenden, Weiterspielen', as
   await page.getByRole('button', { name: /^Sieg für/ }).first().click();
   await page.getByRole('button', { name: 'Turnier beenden' }).click();
   await page.getByRole('button', { name: 'Zur Siegerehrung' }).click();
+  await page.getByRole('button', { name: 'Ohne Stechen zur Siegerehrung' }).click();
   await expect(page.getByText('Siegerehrung', { exact: true })).toBeVisible();
   await expect(page.locator('.podium .place-1')).toBeVisible();
   await page.getByRole('button', { name: 'Weiterspielen' }).click();

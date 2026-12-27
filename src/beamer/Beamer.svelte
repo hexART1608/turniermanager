@@ -149,6 +149,24 @@
 
   {#if t.phase === 'setup'}
     <WaitScreen {t} prefs={beamerPrefs.value} duration={tm.duration} />
+  {:else if t.phase === 'finished' && t.tiebreak?.open}
+    <div class="stechen next">
+      <div class="sec-head">Entscheidungsspiele</div>
+      {#if t.tiebreak.matches.length}
+        <ul>
+          {#each t.tiebreak.matches as m, i (i)}
+            <li>
+              <span class="ncourt display">{i + 1}</span>
+              <span class="nteam" class:won={m.winner === 'A'} class:lost={m.winner === 'B'}>{names(m.teamA).map(p => p.name).join(' & ')}</span>
+              <span class="nvs">vs</span>
+              <span class="nteam" class:won={m.winner === 'B'} class:lost={m.winner === 'A'}>{names(m.teamB).map(p => p.name).join(' & ')}</span>
+            </li>
+          {/each}
+        </ul>
+      {:else}
+        <p>Gleichstand auf den vorderen Plätzen. Gleich geht es weiter.</p>
+      {/if}
+    </div>
   {:else if t.phase === 'finished'}
     <Confetti duration={45000} density={1.5} always />
     <div class="final">
@@ -263,6 +281,11 @@
   .nteam { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .nteam:last-child { text-align: right; }
   .nvs { color: rgba(255, 255, 255, 0.45); font-size: 1.7vh; }
+  .stechen { flex: 1; min-height: 0; width: 100%; max-width: 76vw; margin: 0 auto; display: flex; flex-direction: column; justify-content: center; overflow: hidden; }
+  .stechen li { font-size: 3.4vh; }
+  .stechen p { font-size: 3vh; color: rgba(255, 255, 255, 0.7); margin: 0; }
+  .nteam.won { color: var(--accent); }
+  .nteam.lost { opacity: 0.5; }
   .rk { flex: 1; min-height: 0; overflow: hidden; }
 
   .only-timer { flex: 1; display: grid; place-items: center; }

@@ -6,6 +6,7 @@
   import TopBar from './TopBar.svelte';
   import Setup from './Setup.svelte';
   import Running from './Running.svelte';
+  import Tiebreak from './Tiebreak.svelte';
   import Ceremony from './Ceremony.svelte';
   import Toasts from './Toasts.svelte';
   import ConfirmDialog from './ConfirmDialog.svelte';
@@ -70,6 +71,8 @@
       <Setup />
     {:else if store.t.phase === 'running'}
       <Running />
+    {:else if store.t.tiebreak?.open}
+      <Tiebreak />
     {:else}
       <Ceremony />
     {/if}

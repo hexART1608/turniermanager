@@ -1,6 +1,6 @@
 <script lang="ts">
   import { SOUND_LABELS, type SoundKind, type SoundSource, deleteCustom, saveCustom, schedule, audio, setVolume } from '../lib/sound';
-  import { timer } from '../lib/timer.svelte';
+  import { END_OFFSET_MAX, timer } from '../lib/timer.svelte';
   import { music } from '../lib/music.svelte';
   import { speech } from '../lib/speech.svelte';
   import { STYLES, compose } from '../engine/announce';
@@ -185,7 +185,7 @@
       </div>
       {#if k === 'end'}
         <label class="offset">
-          Schon <input class="input num" type="number" min="0" max="10" value={timer.sound.endOffset} onchange={e => timer.setSound({ endOffset: Number(e.currentTarget.value) })} /> Sekunden vor Ablauf abspielen
+          Schon <input class="input num" type="number" min="0" max={END_OFFSET_MAX} value={timer.sound.endOffset} onchange={e => timer.setSound({ endOffset: Number(e.currentTarget.value) })} /> Sekunden vor Ablauf abspielen
         </label>
       {/if}
     </div>

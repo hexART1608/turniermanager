@@ -2,6 +2,7 @@
   import * as A from '../engine/actions';
   import { stats } from '../engine/ranking';
   import { type Pool, usesPools } from '../engine/types';
+  import { dialogs } from '../lib/dialog.svelte';
   import { store } from '../lib/store.svelte';
   import { exportTournament, openBeamer, startNewTournament } from '../lib/ui.svelte';
   import Confetti from './Confetti.svelte';
@@ -14,6 +15,15 @@
   const st = $derived(stats(t));
   let pool = $state<Pool | undefined>(undefined);
   let burst = $state(0);
+  const tiebreak = $derived(!!t.tiebreak?.matches.length || A.hasTies(t));
+
+  async function resume() {
+    if (t.tiebreak?.matches.length) {
+      const ok = await dialogs.confirm({ title: 'Weiterspielen?', text: 'Die Entscheidungsspiele werden dabei verworfen, weil sich die Rangliste noch ändert.', confirm: 'Weiterspielen' });
+      if (!ok) return;
+    }
+    store.run('Weiterspielen', x => A.resume(x));
+  }
 </script>
 
 {#key burst}<Confetti />{/key}
@@ -38,8 +48,9 @@
   <div class="actions">
     <button class="btn" onclick={() => burst++}><Icon name="trophy" /> Nochmal Konfetti</button>
     <button class="btn" onclick={() => openBeamer()}><Icon name="screen" /> Auf dem Beamer zeigen</button>
+    {#if tiebreak}<button class="btn" onclick={() => store.run('Entscheidungsspiele', x => A.setTiebreakOpen(x, true))}><Icon name="swap" /> Entscheidungsspiele</button>{/if}
     <button class="btn" onclick={exportTournament}><Icon name="download" /> Exportieren</button>
-    <button class="btn" onclick={() => store.run('Weiterspielen', x => A.resume(x))}><Icon name="play" /> Weiterspielen</button>
+    <button class="btn" onclick={resume}><Icon name="play" /> Weiterspielen</button>
     <button class="btn btn-ghost" onclick={startNewTournament}><Icon name="restart" /> Neues Turnier</button>
   </div>
 

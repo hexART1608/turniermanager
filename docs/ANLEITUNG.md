@@ -169,7 +169,7 @@ Der Timer steht im Spielbetrieb und läuft auch auf dem Beamer.
 
 - Gesamtlautstärke der Signale.
 - Pro Signal: **Eingebaut**, **Eigene Datei** (MP3 o. ä.) oder **Aus**, dazu **Testen**.
-- Das Endsignal kann einige Sekunden **vor Ablauf** abgespielt werden.
+- Das Endsignal kann bis zu 60 Sekunden **vor Ablauf** beginnen, passend zur Länge der eigenen Datei.
 
 Eigene Dateien bleiben im Browser gespeichert, auf jedem Gerät einmal einrichten.
 
@@ -355,13 +355,22 @@ verwenden. Alternativ setzt man beim Build `VITE_SPOTIFY_CLIENT_ID`.
 
 - **Turnier beenden** (rechts in der Reiterzeile) fragt nach und wechselt zur Siegerehrung.
   Beim Schleifchenturnier passiert das automatisch nach der letzten Partie.
+- **Entscheidungsspiele:** Herrscht auf den Plätzen 1 bis 3 Gleichstand (gesamt oder in einem Topf),
+  kommt vorher eine Seite dafür. **Stechen** setzt Einzel an, bei mehr als zwei Gleichen jeder gegen
+  jeden. Spieler lassen sich austauschen, **als Doppel** macht ein Doppel daraus. Mit **Sieg** trägst
+  du den Sieger ein. Es zählen die Siege im Stechen, dann der direkte Vergleich; ist es danach noch
+  gleich, geht **Nochmal stechen**. Gewertet wird erst, wenn alle Ergebnisse da sind. Normale Siege und
+  Spiele ändern sich nicht. Ohne Stechen teilen sich die Gleichen wie bisher einen Platz.
+
+  ![Entscheidungsspiele vor der Siegerehrung](img/16b-entscheidungsspiele.png)
+
 - Die Siegerehrung zeigt das **Treppchen** mit Platz 1, 2 und 3. Teilen sich mehrere einen Platz,
   stehen sie auf derselben Stufe. Dazu Konfetti. Auf dem Beamer gibt es zusätzlich Lichtstrahlen,
   Pokal, Glitzer und wachsende Stufen. Bei zwei Töpfen lässt sich zwischen **Gesamt** und den
   Töpfen umschalten.
 - Unter dem Treppchen steht der **Endstand**.
-- Knöpfe: **Nochmal Konfetti**, **Auf dem Beamer zeigen**, **Exportieren**, **Weiterspielen**
-  (zurück zum Spielbetrieb) und **Neues Turnier**.
+- Knöpfe: **Nochmal Konfetti**, **Auf dem Beamer zeigen**, **Entscheidungsspiele** (falls
+  nötig), **Exportieren**, **Weiterspielen** (zurück zum Spielbetrieb, verwirft das Stechen) und **Neues Turnier**.
 
 ![Siegerehrung mit Treppchen und Endstand](img/17-siegerehrung.png)
 

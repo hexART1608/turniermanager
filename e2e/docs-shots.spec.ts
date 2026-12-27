@@ -115,6 +115,15 @@ test('Anleitung fotografieren', async ({ page, context }) => {
   await page.getByRole('button', { name: 'Spielbetrieb', exact: true }).click();
   await page.getByRole('button', { name: 'Turnier beenden' }).click();
   await page.getByRole('button', { name: 'Zur Siegerehrung' }).click();
+  // Stechen: jeweils gewinnt links; das Bild zeigt den Stand vor dem letzten Ergebnis
+  await page.getByRole('button', { name: /^Stechen/ }).first().click();
+  const tieWins = page.locator('li .team:first-child').getByRole('button', { name: /^Sieg für/ });
+  const nTie = await tieWins.count();
+  for (let i = 0; i < nTie - 1; i++) await tieWins.nth(i).click();
+  await page.waitForTimeout(500);
+  await shot('16b-entscheidungsspiele', true);
+  await tieWins.nth(nTie - 1).click();
+  await page.getByRole('button', { name: 'Zur Siegerehrung' }).click();
   await page.waitForTimeout(3500);
   await shot('17-siegerehrung');
   await b.goto('./#/beamer');

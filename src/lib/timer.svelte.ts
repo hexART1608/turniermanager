@@ -14,6 +14,9 @@ export interface TimerData {
   remainingMs: number;
 }
 
+/** So viele Sekunden vor Ablauf darf das Endsignal höchstens beginnen. */
+export const END_OFFSET_MAX = 60;
+
 export interface SoundSettings {
   sources: Record<SoundKind, SoundSource>;
   /** Spielende-Ton so viele Sekunden vor Ablauf (z. B. damit eine Hupe genau bei 0 endet) */
@@ -53,7 +56,7 @@ function parseSound(v: unknown): SoundSettings {
   const pick = (k: SoundKind): SoundSource => (src[k] === 'custom' || src[k] === 'off' || src[k] === 'builtin' ? src[k] : 'builtin');
   return {
     sources: { start: pick('start'), half: pick('half'), end: pick('end') },
-    endOffset: typeof o.endOffset === 'number' ? Math.max(0, Math.min(10, Math.round(o.endOffset))) : 0,
+    endOffset: typeof o.endOffset === 'number' ? Math.max(0, Math.min(END_OFFSET_MAX, Math.round(o.endOffset))) : 0,
     volume: typeof o.volume === 'number' ? Math.max(0, Math.min(1, o.volume)) : d.volume,
   };
 }

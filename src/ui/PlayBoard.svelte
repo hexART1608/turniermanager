@@ -230,10 +230,10 @@
   .next .block-head h2 { font-size: 22px; }
   .next-tools { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
   .btn.ready { box-shadow: 0 0 0 4px var(--accent-soft); }
-  .rows { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 4px 20px; }
+  .rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
   .rows li { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto minmax(0, 1fr); gap: 8px; align-items: baseline; font-size: 16px; font-weight: 600; }
   .rows b { font-family: var(--font-display); color: var(--fg-faint); }
   .rows i { font-style: normal; font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.06em; color: var(--fg-faint); }
-  .tm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tm { overflow-wrap: anywhere; }
   @media (max-width: 500px) { .courts.edit { grid-template-columns: 1fr; } }
 </style>

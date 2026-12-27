@@ -31,6 +31,7 @@
           <td class="pl">
             {#if pools}<span class="dot dot-{s.player.pool}" title={t.settings.poolLabels[s.player.pool - 1]}></span>{/if}
             <span class="nm">{s.player.name}</span>
+            {#if s.byTiebreak && size === 'md'}<span class="chip">nach Stechen</span>{/if}
             {#if !s.player.active && size !== 'xl'}<span class="chip">Pause</span>{/if}
           </td>
           <td class="n wins num">{s.wins}</td>

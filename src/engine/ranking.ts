@@ -1,6 +1,7 @@
 // Rangliste wie in der alten App: mehr Siege vorn, bei gleichen Siegen weniger Spiele vorn.
 // Werden Punkte erfasst, entscheidet danach die Punktdifferenz. Gleichstand = gleicher Rang.
 
+import { resolveTie } from './tiebreak';
 import { type Player, type Pool, type Round, type Tournament } from './types';
 
 export interface Standing {
@@ -14,13 +15,15 @@ export interface Standing {
   diff: number;
   /** Siegquote 0..1, null ohne gewertetes Spiel */
   rate: number | null;
+  /** Platz durch Entscheidungsspiele bestimmt */
+  byTiebreak: boolean;
 }
 
 export function standings(t: Tournament, pool?: Pool): Standing[] {
   const usePoints = t.settings.scoreTracking;
   const map = new Map<number, Standing>();
   for (const p of t.players) {
-    map.set(p.id, { player: p, rank: 0, wins: 0, losses: 0, games: 0, pointsFor: 0, pointsAgainst: 0, diff: 0, rate: null });
+    map.set(p.id, { player: p, rank: 0, wins: 0, losses: 0, games: 0, pointsFor: 0, pointsAgainst: 0, diff: 0, rate: null, byTiebreak: false });
   }
   for (const r of t.rounds) for (const m of r.matches) {
     if (!m.winner) continue;
@@ -45,11 +48,31 @@ export function standings(t: Tournament, pool?: Pool): Standing[] {
   const cmp = (a: Standing, b: Standing) =>
     b.wins - a.wins || a.games - b.games || (usePoints ? b.diff - a.diff : 0);
   list.sort((a, b) => cmp(a, b) || a.player.name.localeCompare(b.player.name, 'de'));
-  list.forEach((s, i) => {
-    const prev = list[i - 1];
-    s.rank = !prev ? 1 : cmp(prev, s) === 0 ? prev.rank : prev.rank + 1; // Gleichstand teilt den Platz, der nächste ist der folgende (1, 1, 2, 3)
+  const out: Standing[] = [];
+  let rank = 0;
+  for (let i = 0; i < list.length;) {
+    let end = i + 1;
+    while (end < list.length && cmp(list[i]!, list[end]!) === 0) end++;
+    const tied = list.slice(i, end);
+    const groups = resolveTie(tied.map(s => s.player.id), t.tiebreak?.matches ?? []);
+    for (const g of groups) {
+      rank++; // Gleichstand teilt den Platz, der nächste ist der folgende (1, 1, 2, 3)
+      for (const id of g.ids) out.push({ ...map.get(id)!, rank, byTiebreak: groups.length > 1 });
+    }
+    i = end;
+  }
+  return out;
+}
+
+/** Gleichstände auf den Plätzen 1–3 (nur wer überhaupt gewonnen hat). */
+export function openTies(t: Tournament, pool?: Pool): { rank: number; ids: number[]; stage: number; pending: boolean }[] {
+  const list = standings(t, pool).filter(s => s.wins > 0 && s.rank <= 3);
+  return [1, 2, 3].flatMap(rank => {
+    const ids = list.filter(s => s.rank === rank).map(s => s.player.id);
+    if (ids.length < 2) return [];
+    const { stage, pending } = resolveTie(ids, t.tiebreak?.matches ?? [])[0]!;
+    return [{ rank, ids, stage, pending }];
   });
-  return list;
 }
 
 export interface Stats {

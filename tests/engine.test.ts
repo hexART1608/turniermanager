@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as A from '../src/engine/actions';
 import { buildHistory, checkStart, generateMatches, scheduledCounts } from '../src/engine/pairing';
-import { standings, stats } from '../src/engine/ranking';
+import { openTies, standings, stats } from '../src/engine/ranking';
 import { importText, parseTournament, toExport } from '../src/engine/io';
 import { type Settings, type Tournament, matchPlayers, newTournament } from '../src/engine/types';
 
@@ -443,5 +443,70 @@ describe('Rundenziel im Schleifchenturnier', () => {
   it('das Ziel liegt nie unter der nächsten Runde', () => {
     const t = A.updateSettings(play(base({}), 3), { roundMode: 'fixed', plannedRounds: 1 });
     expect([t.settings.plannedRounds, open(t)]).toEqual([4, 1]);
+  });
+});
+
+describe('Entscheidungsspiele', () => {
+  /** beendetes Einzelturnier ohne Runden, in dem die ersten n Spieler je einen Sieg haben */
+  const tied = (n: number) => {
+    const t = setup({ discipline: 'singles', ribbon: false }, 2 * n);
+    const matches = Array.from({ length: n }, (_, i) => ({ court: 1, teamA: [i + 1], teamB: [n + i + 1], winner: 'A' as const, score: null }));
+    return A.finish({ ...t, phase: 'running', rounds: matches.map((m, i) => ({ no: i + 1, matches: [m], calledAt: 0 })) }, 0);
+  };
+  const ranks = (t: Tournament, n: number) => Object.fromEntries(standings(t).filter(s => s.player.id <= n).map(s => [s.player.id, s.rank]));
+  /** Ergebnis der Begegnung a gegen b im angegebenen Durchgang: a gewinnt */
+  const beat = (t: Tournament, a: number, b: number, stage = 1) => {
+    const i = t.tiebreak!.matches.findIndex(m => m.stage === stage && [...m.teamA, ...m.teamB].sort().join() === [a, b].sort().join());
+    return A.setTieWinner(t, i, t.tiebreak!.matches[i]!.teamA.includes(a) ? 'A' : 'B');
+  };
+
+  it('nur bei Gleichstand; das Ergebnis ändert nur die Reihenfolge', () => {
+    expect(tied(1).tiebreak).toBeNull();
+    let t = tied(2);
+    expect(t.tiebreak).toEqual({ open: true, matches: [] });
+    t = A.addTieMatches(t, [1, 2]);
+    expect(ranks(t, 2)).toEqual({ 1: 1, 2: 1 });
+    expect(openTies(t)[0]!.pending).toBe(true);
+    t = beat(t, 2, 1);
+    expect(ranks(t, 2)).toEqual({ 2: 1, 1: 2 });
+    expect(openTies(t)).toEqual([]);
+    expect(standings(t).slice(0, 2).map(s => [s.wins, s.games, s.byTiebreak])).toEqual([[1, 1, true], [1, 1, true]]);
+    expect(importText(JSON.stringify(toExport(t))).tournament.tiebreak).toEqual(t.tiebreak);
+    expect(A.resume(t).tiebreak).toBeNull();
+  });
+
+  it('drei Gleiche: jeder gegen jeden, gewertet erst wenn alles gespielt ist', () => {
+    let t = A.addTieMatches(tied(3), [1, 2, 3]);
+    expect(t.tiebreak!.matches).toHaveLength(3);
+    t = beat(beat(t, 3, 1), 3, 2);
+    expect(ranks(t, 3)).toEqual({ 1: 1, 2: 1, 3: 1 });
+    t = beat(t, 1, 2);
+    expect(ranks(t, 3)).toEqual({ 3: 1, 1: 2, 2: 3 });
+  });
+
+  it('im Kreis geschlagen: ein zweiter Durchgang entscheidet', () => {
+    let t = A.addTieMatches(tied(3), [1, 2, 3]);
+    t = beat(beat(beat(t, 1, 2), 2, 3), 3, 1);
+    expect(openTies(t)).toMatchObject([{ rank: 1, stage: 2, pending: false }]);
+    t = A.addTieMatches(t, openTies(t)[0]!.ids);
+    t = beat(beat(beat(t, 2, 1, 2), 2, 3, 2), 3, 1, 2);
+    expect(ranks(t, 3)).toEqual({ 2: 1, 3: 2, 1: 3 });
+  });
+
+  it('vier Gleiche: der zweite Durchgang der Verfolger kippt den Ersten nicht', () => {
+    let t = A.addTieMatches(tied(4), [1, 2, 3, 4]);
+    for (const [a, b] of [[1, 2], [1, 3], [1, 4], [2, 3], [3, 4], [4, 2]] as const) t = beat(t, a, b);
+    expect(ranks(t, 4)).toEqual({ 1: 1, 2: 2, 3: 2, 4: 2 });
+    t = A.addTieMatches(t, [2, 3, 4]);
+    for (const [a, b] of [[2, 3], [2, 4], [3, 4]] as const) t = beat(t, a, b, 2);
+    expect(ranks(t, 4)).toEqual({ 1: 1, 2: 2, 3: 3, 4: 4 });
+  });
+
+  it('als Doppel mit Partnern; ungültige Paarung wird abgelehnt', () => {
+    let t = A.addTieMatches(tied(2), [1, 2]);
+    t = A.setTieTeams(t, 0, [1, 3], [2, 4]);
+    t = A.setTieWinner(t, 0, 'B');
+    expect(ranks(t, 2)).toEqual({ 2: 1, 1: 2 });
+    expect(() => A.setTieTeams(t, 0, [1, 2], [2, 4])).toThrow();
   });
 });
