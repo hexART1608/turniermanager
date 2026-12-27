@@ -389,3 +389,59 @@ describe('Schleifchenturnier', () => {
     expect(t.plan).toBeNull();
   });
 });
+
+describe('Rundenziel im Schleifchenturnier', () => {
+  const base = (patch: Partial<Settings>) => setup({ pairing: 'pools', ribbon: true, courts: 2, ...patch }, 4, 4);
+  const open = (t: Tournament) => (t.draft ? 1 : 0) + (t.plan?.length ?? 0);
+
+  it('feste Zahl: kürzer und länger als ein Durchgang, endet danach', () => {
+    for (const n of [2, 7]) {
+      let t = play(base({ roundMode: 'fixed', plannedRounds: n }), n - 1);
+      expect([t.phase, t.settings.plannedRounds, open(t)]).toEqual(['running', n, 1]);
+      t = play(t, 1);
+      expect([t.phase, t.rounds.length]).toEqual(['finished', n]);
+      assertRoundValid(t);
+    }
+  });
+
+  it('endlos: läuft weiter und verteilt die Partnerschaften gleichmäßig', () => {
+    const t = play(base({ roundMode: 'endless' }), 40);
+    expect([t.phase, t.rounds.length]).toEqual(['running', 40]);
+    expect(t.draft).not.toBeNull();
+    const seen = new Map<string, number>();
+    for (const r of t.rounds) for (const m of r.matches) for (const team of [m.teamA, m.teamB]) {
+      const k = [...team].sort().join('-');
+      seen.set(k, (seen.get(k) ?? 0) + 1);
+    }
+    expect([...seen.values()]).toEqual(Array(16).fill(10));
+  });
+
+  it('lässt sich während des Turniers umstellen', () => {
+    let t = play(base({}), 2);
+    t = A.updateSettings(t, { roundMode: 'fixed', plannedRounds: 6 });
+    expect(open(t)).toBe(4);
+    t = A.updateSettings(t, { roundMode: 'endless' });
+    expect(open(t)).toBeGreaterThan(0);
+    t = A.updateSettings(t, { roundMode: 'auto' });
+    // neu ausgelost: jede Partnerschaft weiterhin genau einmal (Restrunden können dabei kleiner ausfallen)
+    const teams = [...t.rounds.map(r => r.matches), t.draft!.matches, ...t.plan!].flat().flatMap(m => [m.teamA, m.teamB]).map(x => [...x].sort().join('-'));
+    expect(new Set(teams).size).toBe(teams.length);
+    expect(t.settings.plannedRounds).toBe(2 + open(t));
+    expect(importText(JSON.stringify(toExport(A.updateSettings(t, { roundMode: 'endless' })))).tournament.settings.roundMode).toBe('endless');
+  });
+
+  it('Umstellen behält von Hand geänderte Runden', () => {
+    let t = play(base({}), 1);
+    t = A.moveMatch(t, { round: 0, idx: 0 }, { round: 1, idx: 0 }, 'swap');
+    const pairs = (x: Tournament) => [x.draft!.matches, ...x.plan!].map(r => r.map(m => [m.teamA, m.teamB]));
+    const longer = A.updateSettings(t, { roundMode: 'fixed', plannedRounds: 8 });
+    expect(pairs(longer).slice(0, 3)).toEqual(pairs(t));
+    expect(open(longer)).toBe(7);
+    expect(longer.draft!.edited && longer.planEdited).toBe(true);
+  });
+
+  it('das Ziel liegt nie unter der nächsten Runde', () => {
+    const t = A.updateSettings(play(base({}), 3), { roundMode: 'fixed', plannedRounds: 1 });
+    expect([t.settings.plannedRounds, open(t)]).toEqual([4, 1]);
+  });
+});

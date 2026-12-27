@@ -100,7 +100,7 @@
 {#snippet courtsBlock(withTitle: boolean)}
   {#if current}
     {#if withTitle}
-      <div class="sec-head"><span class="live"></span> Runde {current.no}<span class="faint"> / {t.settings.plannedRounds}</span></div>
+      <div class="sec-head"><span class="live"></span> Runde {current.no}<span class="faint"> / {t.settings.roundMode === 'endless' ? '∞' : t.settings.plannedRounds}</span></div>
     {/if}
     <div class="courts" style:--cols={cols} style:--rows={rows}>
       {#each current.matches as m (current.no * 100 + m.court)}

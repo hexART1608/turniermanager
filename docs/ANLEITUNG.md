@@ -42,7 +42,7 @@ Vor dem Start gibt es die Seite **Turnier einrichten**.
 |---|---|
 | **Turniername** | Erscheint in der Kopfzeile und auf dem Beamer. |
 | **Felder** | Anzahl der Spielfelder. Pro Runde gibt es höchstens so viele Spiele. |
-| **Runden** | Geplante Rundenzahl. Beim Schleifchenturnier ergibt sie sich automatisch (siehe unten). |
+| **Runden** | **Feste Zahl** oder **Endlos** (∞, bis du das Turnier beendest). Beim Schleifchenturnier zusätzlich **Automatisch** (siehe unten). Änderbar auch während des Turniers, neben „Als Nächstes“. |
 | **Spielzeit** | Länge einer Runde im Timer, in 30-Sekunden-Schritten. |
 | **Punkte** | An: Ergebnisse werden als Punkte eingetragen (z. B. 21 : 15), die Punktdifferenz zählt in der Rangliste. Aus: nur Sieg/Niederlage. |
 
@@ -141,11 +141,15 @@ Auf dem Handy steht der Timer oben und der Rangliste-Knopf ganz unten.
 
 ### Schleifchenturnier: festes Ende
 
-Der Spielplan steht von Anfang an fest: Jede Partnerschaft Geübter + Gast kommt genau einmal
+Bei **Automatisch** steht der Spielplan von Anfang an fest: Jede Partnerschaft Geübter + Gast kommt genau einmal
 vor. Die Rundenzahl ergibt sich aus Spielerzahl und Feldern. Sind alle Paarungen gespielt und die
 Ergebnisse der letzten Runde eingetragen, endet das Turnier von selbst und die Siegerehrung
 beginnt. Bei ungerader Gesamtzahl kann eine Partnerschaft übrig bleiben. Wer mehr Runden
 spielen will, nutzt **Weiterspielen**.
+
+Bei **Feste Zahl** endet das Turnier nach genau so vielen Runden, bei **Endlos** nie von selbst.
+Reicht ein Durchgang dafür nicht, beginnt der nächste: Die bisher am seltensten gespielten
+Partnerschaften kommen zuerst dran.
 
 ## 3. Timer und Signaltöne
 

@@ -14,6 +14,7 @@
   import Modal from './Modal.svelte';
   import MatchCard from './MatchCard.svelte';
   import ResultsTable from './ResultsTable.svelte';
+  import RoundsControl from './RoundsControl.svelte';
   import { ui } from '../lib/ui.svelte';
 
   const t = $derived(store.t);
@@ -33,8 +34,10 @@
   const rows = $derived(Math.max(1, Math.ceil(nMatches / cols)));
   const planMode = $derived(t.plan !== null);
   const done = $derived(A.planDone(t));
-  const lastRound = $derived(planMode && !done && t.plan!.length === 0);
-  const reachedPlan = $derived(!planMode && t.rounds.length >= planned);
+  const endless = $derived(t.settings.roundMode === 'endless');
+  const lastRound = $derived(planMode && !done && !endless && t.plan!.length === 0);
+  const reachedPlan = $derived(!planMode && !endless && t.rounds.length >= planned);
+  const allPaired = $derived(t.settings.roundMode === 'auto');
   // alles vor der aktuellen Runde, neueste zuerst
   const earlier = $derived(t.rounds.slice(0, -1).reverse());
   const names = $derived(playerMap(t));
@@ -114,8 +117,8 @@
 
   {#if done}
     <section class="block next done">
-      <div class="block-head"><div><span class="eyebrow">Spielplan</span><h2>Alle Paarungen sind gespielt</h2></div></div>
-      <p class="alert alert-info"><Icon name="flag" size={17} /> {t.settings.poolLabels[0]} und {t.settings.poolLabels[1]} haben alle miteinander gespielt. Das Turnier endet, sobald die Ergebnisse der letzten Runde eingetragen sind.</p>
+      <div class="block-head"><div><span class="eyebrow">Spielplan</span><h2>{allPaired ? 'Alle Paarungen sind gespielt' : 'Letzte Runde läuft'}</h2></div><RoundsControl /></div>
+      <p class="alert alert-info"><Icon name="flag" size={17} /> {allPaired ? `${t.settings.poolLabels[0]} und ${t.settings.poolLabels[1]} haben alle miteinander gespielt.` : `Alle ${planned} Runden sind gestartet.`} Das Turnier endet, sobald die Ergebnisse der letzten Runde eingetragen sind.</p>
     </section>
   {:else}
     <section class="block next" class:first={!current}>
@@ -125,6 +128,8 @@
           <h2>Runde {nextNo}{#if draft?.edited} <span class="chip chip-accent">von Hand angepasst</span>{/if}</h2>
         </div>
         <div class="next-tools">
+          <span class="eyebrow">Runden</span>
+          <RoundsControl />
           <button class="btn btn-icon" aria-label="Neu auslosen" title={planMode ? 'Alle noch nicht gestarteten Runden neu auslosen' : 'Nächste Runde neu auslosen'} onclick={() => store.run('Neu auslosen', x => A.reroll(x))}><Icon name="shuffle" size={17} /></button>
           <button class="btn" onclick={() => (editNext = true)}><Icon name="edit" size={16} /> Ändern</button>
           <button class="btn btn-primary" class:ready={current && !openResults} disabled={problems.length > 0} onclick={callNext}>

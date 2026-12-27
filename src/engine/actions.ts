@@ -65,7 +65,17 @@ export function updateSettings(t: Tournament, patch: Partial<Settings>): Tournam
   s.plannedRounds = clampInt(s.plannedRounds, LIMITS.roundsMin, LIMITS.roundsMax);
   s.poolLabels = [cleanName(s.poolLabels[0]) || 'Topf 1', cleanName(s.poolLabels[1]) || 'Topf 2'];
   next.settings = s;
-  return next;
+  const endChanged = s.roundMode !== t.settings.roundMode || (s.roundMode === 'fixed' && s.plannedRounds !== t.settings.plannedRounds);
+  if (next.phase !== 'running' || next.plan === null || !endChanged) return next;
+  // Rundenziel im laufenden Schleifchenturnier geändert: Spielplan anpassen, Handänderungen bleiben
+  if (s.roundMode === 'fixed') s.plannedRounds = Math.max(s.plannedRounds, Math.min(LIMITS.roundsMax, next.rounds.length + 1));
+  const edited = next.planEdited || !!next.draft?.edited;
+  const rebuilt = rebuildPlan(next, Math.random, edited ? upcomingOf(next) : []);
+  if (edited) {
+    rebuilt.planEdited = true;
+    if (rebuilt.draft) rebuilt.draft.edited = true;
+  }
+  return rebuilt;
 }
 
 export function clampInt(v: number, min: number, max: number): number {
@@ -179,16 +189,36 @@ export function ribbonRounds(t: Tournament): number {
 
 const isRibbon = (t: Tournament) => t.settings.ribbon && usesPools(t.settings);
 
+/**
+ * Die noch offenen Runden passend zum Rundenziel: bis jeder mit jedem gespielt hat (auto), genau bis
+ * zur gewünschten Zahl (fixed) oder immer mindestens eine weitere (endless). `keep` bleibt vorne stehen.
+ */
+function upcomingRounds(t: Tournament, rng: Rng, keep: Match[][]): Match[][] {
+  const { roundMode, plannedRounds } = t.settings;
+  const after = (list: Match[][]) => ({ ...t, rounds: [...t.rounds, ...list.map((matches, i) => ({ no: t.rounds.length + i + 1, matches, calledAt: 0 }))] });
+  if (roundMode === 'auto') return [...keep, ...buildRibbonPlan(after(keep), rng)];
+  const wanted = roundMode === 'fixed' ? plannedRounds - t.rounds.length : 1;
+  const out = [...keep];
+  // Durchgang für Durchgang anhängen, bis genug Runden da sind
+  while (out.length < wanted) {
+    const cycle = buildRibbonPlan(after(out), rng, true);
+    if (!cycle.length) break;
+    out.push(...cycle);
+  }
+  return roundMode === 'fixed' ? out.slice(0, Math.max(0, wanted)) : out;
+}
+
 /** Spielplan neu berechnen: erste Runde wird der Entwurf, der Rest der Plan. Danach passt die Rundenzahl. */
-function rebuildPlan(t: Tournament, rng: Rng): Tournament {
-  const rounds = buildRibbonPlan(t, rng);
+function rebuildPlan(t: Tournament, rng: Rng, keep: Match[][] = []): Tournament {
+  const rounds = upcomingRounds(t, rng, keep);
   const first = rounds.shift();
   const next = { ...t, draft: first ? { matches: first, edited: false } : null, plan: rounds, planEdited: false };
   return syncPlanned(next);
 }
 
 function syncPlanned(t: Tournament): Tournament {
-  if (t.plan === null) return t;
+  // nur bei „auto“ folgt die Zahl dem Plan, sonst gibt sie ihn vor
+  if (t.plan === null || t.settings.roundMode !== 'auto') return t;
   const n = t.rounds.length + (t.draft ? 1 : 0) + t.plan.length;
   t.settings = { ...t.settings, plannedRounds: clampInt(n, LIMITS.roundsMin, LIMITS.roundsMax) };
   return t;
@@ -266,6 +296,8 @@ export function callRound(t: Tournament, rng: Rng = Math.random, now = Date.now(
   if (next.plan !== null) {
     const upcoming = next.plan.shift();
     next.draft = upcoming ? { matches: upcoming, edited: false } : null;
+    // Endlos (oder festes Ziel noch nicht erreicht): nächsten Durchgang auslosen
+    if (!next.draft && next.settings.roundMode !== 'auto') return rebuildPlan(next, rng);
     return syncPlanned(next);
   }
   next.draft = null;
@@ -287,7 +319,9 @@ export function resume(t: Tournament, rng: Rng = Math.random): Tournament {
   next.finishedAt = null;
   if (next.plan !== null) {
     // fehlen noch Partnerschaften (z. B. neue Spieler), geht der Plan weiter; sonst wird frei weitergelost
-    if (openPairCount(next) > 0) return rebuildPlan(next, rng);
+    const moreToPlay = next.settings.roundMode === 'auto' ? openPairCount(next) > 0
+      : next.settings.roundMode === 'endless' || next.rounds.length < next.settings.plannedRounds;
+    if (moreToPlay) return rebuildPlan(next, rng);
     next.plan = null;
     next.planEdited = false;
     next.draft = null;

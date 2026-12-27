@@ -74,7 +74,9 @@
 
 <Modal title="Übersicht aller Spiele" width={1180} onclose={() => (ui.scheduleOpen = false)}>
   <p class="muted lead">
-    {#if planned}
+    {#if planned && t.settings.roundMode === 'endless'}
+      Es geht endlos weiter: Ist ein Durchgang gespielt, wird der nächste ausgelost. Namen in kommenden Runden antippen, um Spieler zu tauschen oder zu ersetzen.
+    {:else if planned}
       Der ganze Spielplan steht fest: {t.rounds.length + upcoming.length} Runden, danach endet das Turnier. Namen in kommenden Runden antippen, um Spieler zu tauschen oder zu ersetzen.
     {:else}
       Hier stehen die gespielten Runden und die nächste Auslosung. Weitere Runden werden nach jeder Runde neu ausgelost.
@@ -115,7 +117,7 @@
     {/each}
   </div>
   {#if !upcoming.length && planned}
-    <p class="alert alert-info"><Icon name="flag" size={17} /> Alle Paarungen sind gespielt.</p>
+    <p class="alert alert-info"><Icon name="flag" size={17} /> {t.settings.roundMode === 'auto' ? 'Alle Paarungen sind gespielt.' : 'Alle Runden sind gestartet.'}</p>
   {/if}
 </Modal>
 

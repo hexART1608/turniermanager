@@ -36,7 +36,7 @@
       : s.ribbon ? `Schleifchenturnier – jeder aus „${s.poolLabels[0]}“ spielt mit jedem aus „${s.poolLabels[1]}“`
       : `Jedes Doppel: ${s.poolLabels[0]} + ${s.poolLabels[1]}`,
   );
-  const rounds = $derived(s.ribbon && pools ? ribbonRounds(t) : s.plannedRounds);
+  const rounds = $derived(s.roundMode === 'endless' ? '∞' : s.roundMode === 'auto' && s.ribbon && pools ? ribbonRounds(t) : s.plannedRounds);
   const cards = $derived([
     { icon: 'users' as const, title: 'Spielform', text: formLabel },
     { icon: 'clock' as const, title: 'Felder, Runden, Spielzeit', text: 'So ist das Turnier aufgebaut.', facts: [

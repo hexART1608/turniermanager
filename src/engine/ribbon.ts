@@ -6,13 +6,17 @@ import { type Rng, activePlayers, buildHistory, matchCost, matchesPerRound, shuf
 
 type Pair = [number, number];
 
-/** Alle Partnerschaften (Topf 1 + Topf 2), die noch nicht gespielt wurden – in einer Reihenfolge, die Pausen gleichmäßig verteilt. */
-function openPairs(t: Tournament, rng: Rng): Pair[] {
+/**
+ * Alle Partnerschaften (Topf 1 + Topf 2), die noch nicht gespielt wurden – in einer Reihenfolge, die Pausen gleichmäßig verteilt.
+ * Mit `repeat` beginnt danach ein neuer Durchgang: offen sind dann die bisher am seltensten gespielten.
+ */
+function openPairs(t: Tournament, rng: Rng, repeat = false): Pair[] {
   const active = activePlayers(t);
   const p1 = shuffle(active.filter(p => p.pool === 1).map(p => p.id), rng);
   const p2 = shuffle(active.filter(p => p.pool === 2).map(p => p.id), rng);
-  const played = new Set<string>();
-  for (const r of t.rounds) for (const m of r.matches) for (const team of [m.teamA, m.teamB]) played.add(`${Math.min(...team)}-${Math.max(...team)}`);
+  const key = (team: readonly number[]) => `${Math.min(...team)}-${Math.max(...team)}`;
+  const played = new Map<string, number>();
+  for (const r of t.rounds) for (const m of r.matches) for (const team of [m.teamA, m.teamB]) played.set(key(team), (played.get(key(team)) ?? 0) + 1);
   const small = p1.length <= p2.length ? p1 : p2;
   const large = p1.length <= p2.length ? p2 : p1;
   const swap = p1.length > p2.length;
@@ -22,17 +26,23 @@ function openPairs(t: Tournament, rng: Rng): Pair[] {
     for (let i = 0; i < small.length; i++) {
       const a = small[i]!, b = large[(i + s) % large.length]!;
       const pair: Pair = swap ? [b, a] : [a, b];
-      if (!played.has(`${Math.min(...pair)}-${Math.max(...pair)}`)) out.push(pair);
+      out.push(pair);
     }
   }
-  return out;
+  const times = (p: Pair) => played.get(key(p)) ?? 0;
+  if (!repeat) return out.filter(p => times(p) === 0);
+  // für ein Match braucht es zwei Partnerschaften – notfalls die nächsthäufigen dazunehmen
+  const sorted = [...out].sort((a, b) => times(a) - times(b));
+  if (sorted.length < 2) return [];
+  const limit = Math.max(times(sorted[0]!), times(sorted[1]!));
+  return sorted.filter(p => times(p) <= limit);
 }
 
 /** Alle noch ausstehenden Runden (die nächste eingeschlossen) für die aktiven Spieler. */
-export function buildRibbonPlan(t: Tournament, rng: Rng = Math.random): Match[][] {
+export function buildRibbonPlan(t: Tournament, rng: Rng = Math.random, repeat = false): Match[][] {
   const k = matchesPerRound(t);
   if (k === 0) return [];
-  const queue = openPairs(t, rng);
+  const queue = openPairs(t, rng, repeat);
   const rounds: Round[] = [];
   const plan: Match[][] = [];
   while (queue.length >= 2) {

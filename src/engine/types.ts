@@ -15,6 +15,14 @@ export type Pool = 1 | 2;
 export type Side = 'A' | 'B';
 export type Phase = 'setup' | 'running' | 'finished';
 
+/**
+ * Wann ist Schluss?
+ * - auto:    Schleifchenturnier: wenn jeder mit jedem gespielt hat (sonst wie `fixed`)
+ * - fixed:   nach `plannedRounds` Runden
+ * - endless: nie, bis jemand das Turnier beendet
+ */
+export type RoundMode = 'auto' | 'fixed' | 'endless';
+
 export interface Settings {
   name: string;
   discipline: Discipline;
@@ -23,6 +31,8 @@ export interface Settings {
   courts: number;
   /** Ziel für die Rundenzahl, darf während des Turniers erhöht oder gesenkt werden. */
   plannedRounds: number;
+  /** darf während des Turniers geändert werden */
+  roundMode: RoundMode;
   scoreTracking: boolean;
   /** Schleifchenturnier: jedes Paar aus Topf 1 + 2 spielt einmal, die Rundenzahl ergibt sich aus der Spielerzahl. */
   ribbon: boolean;
@@ -104,6 +114,7 @@ export function defaultSettings(): Settings {
     poolLabels: ['Geübte', 'Gäste'],
     courts: 2,
     plannedRounds: 12,
+    roundMode: 'auto',
     scoreTracking: false,
     ribbon: true,
   };
