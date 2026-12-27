@@ -30,6 +30,7 @@ test('Rundenzahl: automatisch, feste Zahl und endlos, auch während des Turniers
   expect(await planLength()).toBe(5);
 
   await page.getByRole('button', { name: 'Runde 1 starten' }).click();
+  await expect(page.getByText('Runde 1 ist auf den Feldern.')).toBeVisible();
   await mode.selectOption('endless');
   await page.screenshot({ path: info.outputPath('running.png') });
   const beamer = await context.newPage();

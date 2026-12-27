@@ -56,18 +56,19 @@
   const sayAgain = () => current && speech.speak(announcement(t, current.matches, current.no, { pause: speech.prefs.pause, style: speech.prefs.style }));
 
   async function callNext() {
+    const no = nextNo; // nextNo zählt nach dem Start schon weiter
     const toSay = speech.active ? nextAnnouncement : null;
     const notes: string[] = [];
     if (openResults) notes.push(`In Runde ${current!.no} ${openResults === 1 ? 'fehlt noch 1 Ergebnis' : `fehlen noch ${openResults} Ergebnisse`} (kann später im Verlauf nachgetragen werden).`);
     if (timer.data.running) notes.push('Der Timer läuft noch und wird zurückgesetzt.');
     if (notes.length) {
-      const ok = await dialogs.confirm({ title: `Runde ${nextNo} starten?`, text: notes.join('\n\n'), confirm: 'Starten' });
+      const ok = await dialogs.confirm({ title: `Runde ${no} starten?`, text: notes.join('\n\n'), confirm: 'Starten' });
       if (!ok) return;
     }
-    if (store.run(`Runde ${nextNo} starten`, x => A.callRound(x))) {
+    if (store.run(`Runde ${no} starten`, x => A.callRound(x))) {
       timer.reset();
       (document.activeElement as HTMLElement | null)?.blur();
-      toasts.show('success', `Runde ${nextNo} ist auf den Feldern. Leertaste startet den Timer.`);
+      toasts.show('success', `Runde ${no} ist auf den Feldern. Leertaste startet den Timer.`);
       if (toSay) void speech.speak(toSay);
     }
   }
