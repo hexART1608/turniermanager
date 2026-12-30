@@ -114,6 +114,10 @@ Einmalig: `npm run build`, dann `sudo bash deploy/install.sh` (legt `/var/www/tu
 bindet `deploy/nginx-turnier.locations` in die Buchstabenklau-Site ein).
 Updates danach ohne sudo: `bash deploy/publish.sh`.
 
+Seit 30.12.2026 hat der Turniermanager eine eigene nginx-Seite (`deploy/nginx-turnier-site.conf`,
+einmalig eingerichtet mit `sudo bash deploy/install-site.sh`), weil Buchstabenklau abgeschaltet ist.
+Die DDNS-Adresse `buchstabenklau.ddns.net` und ihr Zertifikat werden weiter gebraucht.
+
 ## Lizenz
 
 [MIT](LICENSE)
